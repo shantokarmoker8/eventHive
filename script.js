@@ -28,11 +28,11 @@ tl.to(".box1", {
 });
 tl.to(".box2", {
   x: 1000,
-  rotate: 360,
+
   duration: 1.5,
 });
 tl.to(".box3", {
   x: 1000,
-  rotate: 360,
+
   duration: 1.5,
 });

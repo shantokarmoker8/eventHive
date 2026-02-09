@@ -11,18 +11,3 @@ body {
   width: 100%;
   background-color: black;
 }
-.box1 {
-  height: 150px;
-  width: 150px;
-  background-color: crimson;
-}
-.box2 {
-  height: 150px;
-  width: 150px;
-  background-color: blueviolet;
-}
-.box3 {
-  height: 150px;
-  width: 150px;
-  background-color: greenyellow;
-}
