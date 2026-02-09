@@ -11,3 +11,15 @@ body {
   width: 100%;
   background-color: black;
 }
+.nav {
+  background-color: cadetblue;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+}
+
+.part-2 {
+  display: flex;
+  gap: 50px;
+  padding: 30px 50px;
+}
