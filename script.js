@@ -10,3 +10,9 @@ gsap.to(".box2", {
   duration: 1.5,
   delay: 2.5,
 });
+gsap.to(".box3", {
+  x: 1000,
+  scale: 0.5,
+  borderRadius: "50%",
+  duration: 1.5,
+});
