@@ -12,7 +12,7 @@ body {
   background-color: black;
 }
 .nav {
-  background-color: cadetblue;
+  background-color: rgb(17, 7, 42);
   display: flex;
   align-items: center;
   justify-content: space-evenly;
