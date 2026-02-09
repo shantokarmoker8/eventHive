@@ -1,8 +1,7 @@
-gsap.from("h1", {
-  opacity: 0,
-  y: 30,
-
+gsap.to(".box1", {
+  x: 1000,
   duration: 1,
   delay: 1,
-  stagger: 0.3,
+  rotate: 360,
+  repeat: -1,
 });
