@@ -4,4 +4,5 @@ gsap.to(".box1", {
   delay: 1,
   rotate: 360,
   backgroundColor: "blue",
+  borderRadius: "50%",
 });
