@@ -1,5 +1,5 @@
 gsap.from("h1", {
-  color: "red",
+  opacity: 0,
   duration: 2,
   delay: 1,
 });
