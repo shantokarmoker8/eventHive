@@ -1,4 +1,4 @@
-gsap.to(".box", {
+gsap.to(".box1", {
   x: 1000,
   duration: 2,
   delay: 1,
