@@ -4,8 +4,6 @@ require_once 'config.php';
 $module = $_GET['module'] ?? '';
 $action = $_GET['action'] ?? '';
 
-$stockTables = ['lcd' => 'lcd_stock', 'backcover' => 'backcover_stock', 'accessories' => 'accessories_stock'];
-
 function respond($data) {
     global $conn;
     echo json_encode($data);
@@ -13,17 +11,13 @@ function respond($data) {
     exit;
 }
 
-/* ---------------- STOCK MODULES ---------------- */
-if (isset($stockTables[$module])) {
-    $table = $stockTables[$module];
-
+/* ---------------- ACCESSORIES ---------------- */
+if ($module === 'accessories') {
     if ($action === 'list') {
-        $res = $conn->query("SELECT * FROM $table ORDER BY id DESC");
-        $rows = [];
-        while ($r = $res->fetch_assoc()) $rows[] = $r;
+        $res = $conn->query("SELECT * FROM accessories_stock ORDER BY id DESC");
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
         respond(["success" => true, "data" => $rows]);
     }
-
     if ($action === 'add') {
         requireRole(['admin','cashier']);
         $model = $conn->real_escape_string($_POST['model'] ?? '');
@@ -32,12 +26,11 @@ if (isset($stockTables[$module])) {
         $sp = (float)($_POST['sale_price'] ?? 0);
         $rl = (int)($_POST['reorder_level'] ?? 5);
         if ($model === '') respond(["success" => false, "message" => "Name field is required"]);
-        $stmt = $conn->prepare("INSERT INTO $table (model, quantity, purchase_price, sale_price, reorder_level) VALUES (?,?,?,?,?)");
+        $stmt = $conn->prepare("INSERT INTO accessories_stock (model, quantity, purchase_price, sale_price, reorder_level) VALUES (?,?,?,?,?)");
         $stmt->bind_param("siddi", $model, $qty, $pp, $sp, $rl);
         $stmt->execute();
-        respond(["success" => true, "message" => "Item added successfully", "id" => $stmt->insert_id]);
+        respond(["success" => true, "message" => "Item added successfully"]);
     }
-
     if ($action === 'update') {
         requireRole(['admin','cashier']);
         $id = (int)($_POST['id'] ?? 0);
@@ -46,19 +39,112 @@ if (isset($stockTables[$module])) {
         $pp = (float)($_POST['purchase_price'] ?? 0);
         $sp = (float)($_POST['sale_price'] ?? 0);
         $rl = (int)($_POST['reorder_level'] ?? 5);
-        $stmt = $conn->prepare("UPDATE $table SET model=?, quantity=?, purchase_price=?, sale_price=?, reorder_level=? WHERE id=?");
+        $stmt = $conn->prepare("UPDATE accessories_stock SET model=?, quantity=?, purchase_price=?, sale_price=?, reorder_level=? WHERE id=?");
         $stmt->bind_param("siddii", $model, $qty, $pp, $sp, $rl, $id);
         $stmt->execute();
         respond(["success" => true, "message" => "Item updated successfully"]);
     }
-
     if ($action === 'delete') {
         requireRole(['admin']);
         $id = (int)($_POST['id'] ?? 0);
-        $stmt = $conn->prepare("DELETE FROM $table WHERE id=?");
+        $stmt = $conn->prepare("DELETE FROM accessories_stock WHERE id=?");
         $stmt->bind_param("i", $id);
         $stmt->execute();
         respond(["success" => true, "message" => "Item deleted successfully"]);
+    }
+}
+
+/* ---------------- MOBILE PARTS ---------------- */
+if ($module === 'parts') {
+    if ($action === 'list') {
+        $res = $conn->query("SELECT * FROM parts_stock ORDER BY id DESC");
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
+        respond(["success" => true, "data" => $rows]);
+    }
+    if ($action === 'add') {
+        requireRole(['admin','cashier']);
+        $category = $conn->real_escape_string($_POST['category'] ?? 'other');
+        $model = $conn->real_escape_string($_POST['model'] ?? '');
+        $qty = (int)($_POST['quantity'] ?? 0);
+        $pp = (float)($_POST['purchase_price'] ?? 0);
+        $sp = (float)($_POST['sale_price'] ?? 0);
+        $rl = (int)($_POST['reorder_level'] ?? 5);
+        if ($model === '') respond(["success" => false, "message" => "Model field is required"]);
+        $stmt = $conn->prepare("INSERT INTO parts_stock (category, model, quantity, purchase_price, sale_price, reorder_level) VALUES (?,?,?,?,?,?)");
+        $stmt->bind_param("ssiddi", $category, $model, $qty, $pp, $sp, $rl);
+        $stmt->execute();
+        respond(["success" => true, "message" => "Part added successfully"]);
+    }
+    if ($action === 'update') {
+        requireRole(['admin','cashier']);
+        $id = (int)($_POST['id'] ?? 0);
+        $category = $conn->real_escape_string($_POST['category'] ?? 'other');
+        $model = $conn->real_escape_string($_POST['model'] ?? '');
+        $qty = (int)($_POST['quantity'] ?? 0);
+        $pp = (float)($_POST['purchase_price'] ?? 0);
+        $sp = (float)($_POST['sale_price'] ?? 0);
+        $rl = (int)($_POST['reorder_level'] ?? 5);
+        $stmt = $conn->prepare("UPDATE parts_stock SET category=?, model=?, quantity=?, purchase_price=?, sale_price=?, reorder_level=? WHERE id=?");
+        $stmt->bind_param("ssiddii", $category, $model, $qty, $pp, $sp, $rl, $id);
+        $stmt->execute();
+        respond(["success" => true, "message" => "Part updated successfully"]);
+    }
+    if ($action === 'delete') {
+        requireRole(['admin']);
+        $id = (int)($_POST['id'] ?? 0);
+        $stmt = $conn->prepare("DELETE FROM parts_stock WHERE id=?");
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        respond(["success" => true, "message" => "Part deleted successfully"]);
+    }
+}
+
+/* ---------------- MOBILE STOCK ---------------- */
+if ($module === 'mobile') {
+    if ($action === 'list') {
+        $res = $conn->query("SELECT * FROM mobile_stock ORDER BY id DESC");
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
+        respond(["success" => true, "data" => $rows]);
+    }
+    if ($action === 'add') {
+        requireRole(['admin','cashier']);
+        $phone_type = $conn->real_escape_string($_POST['phone_type'] ?? 'smartphone');
+        $brand = $conn->real_escape_string($_POST['brand'] ?? '');
+        $model = $conn->real_escape_string($_POST['model'] ?? '');
+        $imei = $conn->real_escape_string($_POST['imei'] ?? '');
+        $qty = (int)($_POST['quantity'] ?? 0);
+        $pp = (float)($_POST['purchase_price'] ?? 0);
+        $sp = (float)($_POST['sale_price'] ?? 0);
+        $rl = (int)($_POST['reorder_level'] ?? 2);
+        if ($brand === '' || $model === '') respond(["success" => false, "message" => "Brand and model are required"]);
+        $stmt = $conn->prepare("INSERT INTO mobile_stock (phone_type, brand, model, imei, quantity, purchase_price, sale_price, reorder_level) VALUES (?,?,?,?,?,?,?,?)");
+        $stmt->bind_param("ssssiddi", $phone_type, $brand, $model, $imei, $qty, $pp, $sp, $rl);
+        $stmt->execute();
+        respond(["success" => true, "message" => "Mobile added successfully"]);
+    }
+    if ($action === 'update') {
+        requireRole(['admin','cashier']);
+        $id = (int)($_POST['id'] ?? 0);
+        $phone_type = $conn->real_escape_string($_POST['phone_type'] ?? 'smartphone');
+        $brand = $conn->real_escape_string($_POST['brand'] ?? '');
+        $model = $conn->real_escape_string($_POST['model'] ?? '');
+        $imei = $conn->real_escape_string($_POST['imei'] ?? '');
+        $qty = (int)($_POST['quantity'] ?? 0);
+        $pp = (float)($_POST['purchase_price'] ?? 0);
+        $sp = (float)($_POST['sale_price'] ?? 0);
+        $rl = (int)($_POST['reorder_level'] ?? 2);
+        $stmt = $conn->prepare("UPDATE mobile_stock SET phone_type=?, brand=?, model=?, imei=?, quantity=?, purchase_price=?, sale_price=?, reorder_level=? WHERE id=?");
+        $stmt->bind_param("ssssiddii", $phone_type, $brand, $model, $imei, $qty, $pp, $sp, $rl, $id);
+        $stmt->execute();
+        respond(["success" => true, "message" => "Mobile updated successfully"]);
+    }
+    if ($action === 'delete') {
+        requireRole(['admin']);
+        $id = (int)($_POST['id'] ?? 0);
+        $stmt = $conn->prepare("DELETE FROM mobile_stock WHERE id=?");
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        respond(["success" => true, "message" => "Mobile deleted successfully"]);
     }
 }
 
@@ -66,8 +152,7 @@ if (isset($stockTables[$module])) {
 if ($module === 'customer') {
     if ($action === 'list') {
         $res = $conn->query("SELECT * FROM customers ORDER BY id DESC");
-        $rows = [];
-        while ($r = $res->fetch_assoc()) $rows[] = $r;
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
         respond(["success" => true, "data" => $rows]);
     }
     if ($action === 'add') {
@@ -107,8 +192,7 @@ if ($module === 'supplier') {
     requireRole(['admin']);
     if ($action === 'list') {
         $res = $conn->query("SELECT * FROM suppliers ORDER BY id DESC");
-        $rows = [];
-        while ($r = $res->fetch_assoc()) $rows[] = $r;
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
         respond(["success" => true, "data" => $rows]);
     }
     if ($action === 'add') {
@@ -156,8 +240,7 @@ if ($module === 'job') {
         }
         $sql .= " ORDER BY j.id DESC";
         $res = $conn->query($sql);
-        $rows = [];
-        while ($r = $res->fetch_assoc()) $rows[] = $r;
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
         respond(["success" => true, "data" => $rows]);
     }
     if ($action === 'add') {
@@ -214,8 +297,7 @@ if ($module === 'transaction') {
         if ($to !== '') $sql .= " AND txn_date <= '".$conn->real_escape_string($to)."'";
         $sql .= " ORDER BY txn_date DESC, id DESC";
         $res = $conn->query($sql);
-        $rows = [];
-        while ($r = $res->fetch_assoc()) $rows[] = $r;
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
         respond(["success" => true, "data" => $rows]);
     }
     if ($action === 'add') {
@@ -227,8 +309,12 @@ if ($module === 'transaction') {
         $note = $conn->real_escape_string($_POST['note'] ?? '');
         $date = $conn->real_escape_string($_POST['txn_date'] ?? date('Y-m-d'));
         $customer_id = !empty($_POST['customer_id']) ? (int)$_POST['customer_id'] : null;
-        $stmt = $conn->prepare("INSERT INTO transactions (type,item_source,item_name,quantity,amount,note,txn_date,customer_id) VALUES (?,?,?,?,?,?,?,?)");
-        $stmt->bind_param("sssidssi", $type, $source, $name, $qty, $amount, $note, $date, $customer_id);
+        $customer_name = $conn->real_escape_string($_POST['customer_name'] ?? '');
+        $customer_phone = $conn->real_escape_string($_POST['customer_phone'] ?? '');
+        $created_by = (int)($_SESSION['user_id'] ?? 0);
+        $created_by_name = $conn->real_escape_string($_SESSION['full_name'] ?? $_SESSION['username'] ?? '');
+        $stmt = $conn->prepare("INSERT INTO transactions (type,item_source,item_name,quantity,amount,note,txn_date,customer_id,customer_name,customer_phone,created_by,created_by_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)");
+        $stmt->bind_param("sssidssissss", $type, $source, $name, $qty, $amount, $note, $date, $customer_id, $customer_name, $customer_phone, $created_by, $created_by_name);
         $stmt->execute();
         respond(["success" => true, "message" => "Entry recorded successfully", "id" => $stmt->insert_id]);
     }
@@ -242,13 +328,40 @@ if ($module === 'transaction') {
     }
     if ($action === 'invoice') {
         $id = (int)($_GET['id'] ?? 0);
-        $sql = "SELECT t.*, c.name AS customer_name, c.phone AS customer_phone FROM transactions t
-                LEFT JOIN customers c ON t.customer_id = c.id WHERE t.id=?";
-        $stmt = $conn->prepare($sql);
+        $stmt = $conn->prepare("SELECT * FROM transactions WHERE id=?");
         $stmt->bind_param("i", $id);
         $stmt->execute();
-        $r = $stmt->get_result()->fetch_assoc();
-        respond(["success" => true, "data" => $r]);
+        $txn = $stmt->get_result()->fetch_assoc();
+        if (!$txn) respond(["success"=>false,"message"=>"Entry not found"]);
+
+        $sres = $conn->query("SELECT setting_key, setting_value FROM settings");
+        $settings = [];
+        while ($s = $sres->fetch_assoc()) $settings[$s['setting_key']] = $s['setting_value'];
+
+        respond(["success" => true, "data" => $txn, "settings" => $settings]);
+    }
+}
+
+/* ---------------- SETTINGS ---------------- */
+if ($module === 'settings') {
+    if ($action === 'get') {
+        $res = $conn->query("SELECT setting_key, setting_value FROM settings");
+        $settings = [];
+        while ($r = $res->fetch_assoc()) $settings[$r['setting_key']] = $r['setting_value'];
+        respond(["success" => true, "data" => $settings]);
+    }
+    if ($action === 'update') {
+        requireRole(['admin']);
+        $keys = ['shop_name','shop_address','shop_phone','currency_symbol','print_type'];
+        foreach ($keys as $key) {
+            if (isset($_POST[$key])) {
+                $val = $conn->real_escape_string($_POST[$key]);
+                $stmt = $conn->prepare("INSERT INTO settings (setting_key, setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value=?");
+                $stmt->bind_param("sss", $key, $val, $val);
+                $stmt->execute();
+            }
+        }
+        respond(["success" => true, "message" => "Settings updated successfully"]);
     }
 }
 
@@ -257,8 +370,7 @@ if ($module === 'user') {
     requireRole(['admin']);
     if ($action === 'list') {
         $res = $conn->query("SELECT id, username, full_name, role FROM users ORDER BY id DESC");
-        $rows = [];
-        while ($r = $res->fetch_assoc()) $rows[] = $r;
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
         respond(["success" => true, "data" => $rows]);
     }
     if ($action === 'add') {
@@ -319,20 +431,18 @@ if ($module === 'dashboard') {
         while ($r = $jobStats->fetch_assoc()) $jobs[$r['status']] = (int)$r['c'];
 
         $lowStock = [];
-        foreach (['lcd_stock'=>'LCD','backcover_stock'=>'Back Cover','accessories_stock'=>'Accessories'] as $tbl=>$label) {
+        foreach (['accessories_stock'=>'Accessories','parts_stock'=>'Mobile Parts','mobile_stock'=>'Mobile'] as $tbl=>$label) {
             $res = $conn->query("SELECT model, quantity, reorder_level FROM $tbl WHERE quantity <= reorder_level");
-            while ($r = $res->fetch_assoc()) {
-                $r['category'] = $label;
-                $lowStock[] = $r;
-            }
+            while ($r = $res->fetch_assoc()) { $r['category'] = $label; $lowStock[] = $r; }
         }
 
         respond([
             "success" => true,
             "totalPurchase" => $totalPurchase, "totalSale" => $totalSale,
             "totalExpense" => $totalExpense, "profit" => $profit,
-            "lcdCount" => $count('lcd_stock'), "backcoverCount" => $count('backcover_stock'),
             "accessoriesCount" => $count('accessories_stock'),
+            "partsCount" => $count('parts_stock'),
+            "mobileCount" => $count('mobile_stock'),
             "jobStats" => $jobs, "lowStock" => $lowStock
         ]);
     }
@@ -340,9 +450,14 @@ if ($module === 'dashboard') {
         $res = $conn->query("SELECT txn_date, type, SUM(amount) total FROM transactions 
             WHERE txn_date >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) 
             GROUP BY txn_date, type ORDER BY txn_date ASC");
-        $data = [];
-        while ($r = $res->fetch_assoc()) $data[] = $r;
+        $data = []; while ($r = $res->fetch_assoc()) $data[] = $r;
         respond(["success" => true, "data" => $data]);
+    }
+    if ($action === 'salesbyuser') {
+        $res = $conn->query("SELECT created_by_name, SUM(amount) total, COUNT(*) cnt FROM transactions 
+            WHERE type='sale' AND created_by_name != '' GROUP BY created_by_name ORDER BY total DESC");
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
+        respond(["success" => true, "data" => $rows]);
     }
 }
 
@@ -357,8 +472,7 @@ if ($module === 'reports') {
         $stmt->bind_param("ss", $from, $to);
         $stmt->execute();
         $res = $stmt->get_result();
-        $rows = [];
-        while ($r = $res->fetch_assoc()) $rows[] = $r;
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
         respond(["success" => true, "data" => $rows]);
     }
 }

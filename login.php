@@ -48,8 +48,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Sign In | Mobile Service POS</title>
+<link rel="icon" type="image/png" href="assets/fevicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
@@ -59,12 +60,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   --ink:#1a1f2b; --gray:#6b7280; --border:#e7ebf3; --bg:#fafbfd;
 }
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
-body{background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+html,body{height:100%;}
+body{
+  background:radial-gradient(circle at 20% 20%, rgba(59,110,245,.06), transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(59,110,245,.05), transparent 40%), var(--bg);
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+}
 .icon{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
-.login-card{background:#fff;width:100%;max-width:380px;border:1px solid var(--border);border-radius:20px;box-shadow:0 8px 30px rgba(59,110,245,.08);padding:42px 36px;}
-.emblem{width:56px;height:56px;border-radius:16px;background:var(--blue-light);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;color:var(--blue);}
+.login-card{
+  background:#fff;width:100%;max-width:380px;border:1px solid var(--border);
+  border-radius:20px;box-shadow:0 8px 30px rgba(59,110,245,.08);padding:40px 32px;
+}
+.emblem{width:64px;height:64px;border-radius:16px;background:var(--blue-light);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;overflow:hidden;}
+.emblem img{width:100%;height:100%;object-fit:contain;padding:8px;}
 h1{text-align:center;font-size:20px;font-weight:600;color:var(--ink);margin-bottom:4px;}
-.subtitle{text-align:center;color:var(--gray);font-size:13px;margin-bottom:28px;}
+.subtitle{text-align:center;color:var(--gray);font-size:13px;margin-bottom:26px;}
 .field{margin-bottom:16px;}
 .field label{display:block;font-size:12.5px;color:var(--gray);margin-bottom:6px;font-weight:500;}
 .input-wrap{position:relative;}
@@ -73,13 +83,19 @@ h1{text-align:center;font-size:20px;font-weight:600;color:var(--ink);margin-bott
 .field input:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px var(--blue-light);}
 .btn-login{width:100%;padding:12px;border:none;border-radius:10px;background:var(--blue);color:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:.2s;margin-top:6px;}
 .btn-login:hover{background:#2f5be0;transform:translateY(-1px);}
+.btn-login:active{transform:translateY(0);}
 .error-box{background:#fef2f2;border:1px solid #fecaca;color:#dc2626;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
-.divider{text-align:center;color:#a3acbb;font-size:11px;margin-top:22px;letter-spacing:.4px;}
+.divider{text-align:center;color:#a3acbb;font-size:11px;margin-top:20px;letter-spacing:.4px;}
+
+@media(max-width:420px){
+  .login-card{padding:32px 22px;border-radius:16px;}
+  h1{font-size:18px;}
+}
 </style>
 </head>
 <body>
 <div class="login-card" id="loginCard">
-  <div class="emblem"><svg class="icon" style="width:26px;height:26px"><use href="#icon-phone"/></svg></div>
+  <div class="emblem"><img src="assets/logo.png" alt="Logo"></div>
   <h1>Mobile Service POS</h1>
   <p class="subtitle">Sign in to manage your workshop</p>
   <?php if ($error): ?>
@@ -97,7 +113,6 @@ h1{text-align:center;font-size:20px;font-weight:600;color:var(--ink);margin-bott
   <p class="divider">MOBILE SERVICE &amp; SALES MANAGEMENT SYSTEM</p>
 </div>
 <svg style="display:none">
-  <symbol id="icon-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="10" y1="18" x2="14" y2="18"/></symbol>
   <symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
   <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="icon-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></symbol>

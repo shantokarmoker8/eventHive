@@ -11,7 +11,7 @@ $conn->set_charset("utf8mb4");
 header('Content-Type: application/sql');
 header('Content-Disposition: attachment; filename="backup_'.date('Y-m-d_His').'.sql"');
 
-$tables = ['users','lcd_stock','backcover_stock','accessories_stock','customers','suppliers','jobs','transactions'];
+$tables = ['users','accessories_stock','parts_stock','mobile_stock','customers','suppliers','jobs','transactions','settings'];
 $output = "-- Mobile Service POS Backup\n-- Generated: ".date('Y-m-d H:i:s')."\n\n";
 
 foreach ($tables as $table) {
