@@ -1,7 +1,7 @@
 CREATE DATABASE IF NOT EXISTS mobile_service CHARACTER SET utf8mb4;
 USE mobile_service;
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(50) UNIQUE NOT NULL,
   password VARCHAR(255) NOT NULL,
@@ -9,11 +9,10 @@ CREATE TABLE users (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Default login -> username: admin | password: admin123
-INSERT INTO users (username, password, full_name) VALUES
+INSERT IGNORE INTO users (username, password, full_name) VALUES
 ('admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Administrator');
 
-CREATE TABLE lcd_stock (
+CREATE TABLE IF NOT EXISTS lcd_stock (
   id INT AUTO_INCREMENT PRIMARY KEY,
   model VARCHAR(150) NOT NULL,
   quantity INT DEFAULT 0,
@@ -22,7 +21,7 @@ CREATE TABLE lcd_stock (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE backcover_stock (
+CREATE TABLE IF NOT EXISTS backcover_stock (
   id INT AUTO_INCREMENT PRIMARY KEY,
   model VARCHAR(150) NOT NULL,
   quantity INT DEFAULT 0,
@@ -31,7 +30,7 @@ CREATE TABLE backcover_stock (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE accessories_stock (
+CREATE TABLE IF NOT EXISTS accessories_stock (
   id INT AUTO_INCREMENT PRIMARY KEY,
   model VARCHAR(150) NOT NULL,
   quantity INT DEFAULT 0,
@@ -40,7 +39,7 @@ CREATE TABLE accessories_stock (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE transactions (
+CREATE TABLE IF NOT EXISTS transactions (
   id INT AUTO_INCREMENT PRIMARY KEY,
   type ENUM('purchase','sale','expense') NOT NULL,
   item_source VARCHAR(50) DEFAULT 'other',

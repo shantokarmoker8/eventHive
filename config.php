@@ -15,3 +15,19 @@ if ($conn->connect_error) {
     exit;
 }
 $conn->set_charset("utf8mb4");
+
+function requireLogin() {
+    if (!isset($_SESSION['user_id'])) {
+        echo json_encode(["success" => false, "message" => "Session expired. Please sign in again."]);
+        exit;
+    }
+}
+function requireRole($allowed) {
+    $role = $_SESSION['role'] ?? 'admin';
+    if (!in_array($role, $allowed)) {
+        echo json_encode(["success" => false, "message" => "You do not have permission for this action."]);
+        exit;
+    }
+}
+requireLogin();
+$currentRole = $_SESSION['role'] ?? 'admin';
