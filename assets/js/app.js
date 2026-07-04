@@ -84,3 +84,49 @@ if (menuBtn) {
     overlay.classList.remove("show");
   });
 }
+
+/* ---------- NOTIFICATION BELL (Low Stock) ---------- */
+const notifBtn = document.getElementById("notifBtn");
+const notifDropdown = document.getElementById("notifDropdown");
+if (notifBtn && notifDropdown) {
+  loadNotifications();
+  notifBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    notifDropdown.classList.toggle("show");
+  });
+  document.addEventListener("click", (e) => {
+    if (
+      !notifDropdown.contains(e.target) &&
+      e.target !== notifBtn &&
+      !notifBtn.contains(e.target)
+    ) {
+      notifDropdown.classList.remove("show");
+    }
+  });
+}
+async function loadNotifications() {
+  try {
+    const res = await fetch("api.php?module=dashboard&action=lowstock");
+    const d = await res.json();
+    if (!d.success) return;
+    const badge = document.getElementById("notifBadge");
+    const list = document.getElementById("notifList");
+    if (!badge || !list) return;
+    if (d.data.length === 0) {
+      badge.style.display = "none";
+      list.innerHTML =
+        '<div class="notif-empty">All stock levels are healthy</div>';
+    } else {
+      badge.style.display = "flex";
+      badge.innerText = d.data.length;
+      list.innerHTML = d.data
+        .map(
+          (i) =>
+            `<div class="notif-item"><span>${i.model} <small>(${i.category})</small></span><span class="low-tag">${i.quantity} left</span></div>`,
+        )
+        .join("");
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
