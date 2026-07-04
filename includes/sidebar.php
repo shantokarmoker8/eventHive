@@ -44,5 +44,17 @@
       <button class="menu-btn" id="menuBtn"><svg class="icon"><use href="#icon-menu"/></svg></button>
       <div style="min-width:0;"><h1><?php echo htmlspecialchars($pageTitle); ?></h1><div class="sub"><?php echo htmlspecialchars($pageSub ?? ''); ?></div></div>
     </div>
-    <button class="icon-btn-top" onclick="location.reload()"><svg class="icon"><use href="#icon-refresh"/></svg></button>
+    <div class="topbar-actions">
+      <div class="notif-wrap">
+        <button class="icon-btn-top" id="notifBtn">
+          <svg class="icon"><use href="#icon-bell"/></svg>
+          <span class="notif-badge" id="notifBadge" style="display:none;">0</span>
+        </button>
+        <div class="notif-dropdown" id="notifDropdown">
+          <div class="notif-header">Low Stock Alerts</div>
+          <div id="notifList"><div class="notif-empty">Loading...</div></div>
+        </div>
+      </div>
+      <button class="icon-btn-top" onclick="location.reload()"><svg class="icon"><use href="#icon-refresh"/></svg></button>
+    </div>
   </div>
