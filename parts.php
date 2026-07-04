@@ -79,7 +79,7 @@ async function loadItems(){
       <td><span class="badge ${r.category}">${r.category.replace('_',' ')}</span></td>
       <td>${r.model}</td><td>${r.quantity}</td><td>${fmt(r.purchase_price)}</td><td>${fmt(r.sale_price)}</td><td>${r.reorder_level}</td>
       <td class="action-btns">
-        <button class="icon-btn sell" onclick='openSellModal(${JSON.stringify(r)})' title="Sell"><svg class="icon" style="width:15px;height:15px"><use href="#icon-cart"/></svg></button>
+        <button class="icon-btn sell" onclick='openSellModal(${JSON.stringify(r)})' title="Sell"><svg class="icon" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></button>
         <button class="icon-btn" onclick='editItem(${JSON.stringify(r)})'><svg class="icon" style="width:15px;height:15px"><use href="#icon-edit"/></svg></button>
         <button class="icon-btn del" onclick="deleteItem(${r.id})"><svg class="icon" style="width:15px;height:15px"><use href="#icon-trash"/></svg></button>
       </td>
