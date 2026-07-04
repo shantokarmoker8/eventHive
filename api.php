@@ -406,6 +406,7 @@ if ($module === 'user') {
     }
 }
 
+
 /* ---------------- DASHBOARD ---------------- */
 if ($module === 'dashboard') {
     if ($action === 'summary') {
@@ -419,21 +420,90 @@ if ($module === 'dashboard') {
         $jobStats = $conn->query("SELECT status, COUNT(*) c FROM jobs GROUP BY status");
         $jobs = []; while ($r = $jobStats->fetch_assoc()) $jobs[$r['status']] = (int)$r['c'];
 
+        respond(["success"=>true,"totalPurchase"=>$totalPurchase,"totalSale"=>$totalSale,"totalExpense"=>$totalExpense,"profit"=>$profit,"jobStats"=>$jobs]);
+    }
+
+    if ($action === 'lowstock') {
         $lowStock = [];
         foreach (['accessories_stock'=>'Accessories','parts_stock'=>'Mobile Parts','mobile_stock'=>'Mobile'] as $tbl=>$label) {
             $res = $conn->query("SELECT model, quantity, reorder_level FROM $tbl WHERE quantity <= reorder_level");
             while ($r = $res->fetch_assoc()) { $r['category'] = $label; $lowStock[] = $r; }
         }
-        respond(["success"=>true,"totalPurchase"=>$totalPurchase,"totalSale"=>$totalSale,"totalExpense"=>$totalExpense,"profit"=>$profit,"jobStats"=>$jobs,"lowStock"=>$lowStock]);
+        respond(["success"=>true,"data"=>$lowStock]);
     }
+
     if ($action === 'chart') {
-        $res = $conn->query("SELECT txn_date, type, SUM(amount) total FROM transactions WHERE txn_date >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) GROUP BY txn_date, type ORDER BY txn_date ASC");
-        $data = []; while ($r = $res->fetch_assoc()) $data[] = $r;
-        respond(["success"=>true,"data"=>$data]);
+        $period = $_GET['period'] ?? 'week';
+        $labels = []; $sale = []; $purchase = []; $expense = [];
+
+        if ($period === 'today') {
+            $labels = ['Today'];
+            foreach (['sale','purchase','expense'] as $t) {
+                $r = $conn->query("SELECT COALESCE(SUM(amount),0) t FROM transactions WHERE type='$t' AND txn_date=CURDATE()");
+                $val = (float)$r->fetch_assoc()['t'];
+                if($t=='sale') $sale[]=$val; if($t=='purchase') $purchase[]=$val; if($t=='expense') $expense[]=$val;
+            }
+        } elseif ($period === 'month') {
+            for ($w = 4; $w >= 0; $w--) {
+                $startOffset = $w*7+6; $endOffset = $w*7;
+                $labels[] = "Week " . (5-$w);
+                foreach (['sale','purchase','expense'] as $t) {
+                    $r = $conn->query("SELECT COALESCE(SUM(amount),0) t FROM transactions WHERE type='$t' AND txn_date BETWEEN DATE_SUB(CURDATE(), INTERVAL $startOffset DAY) AND DATE_SUB(CURDATE(), INTERVAL $endOffset DAY)");
+                    $val = (float)$r->fetch_assoc()['t'];
+                    if($t=='sale') $sale[]=$val; if($t=='purchase') $purchase[]=$val; if($t=='expense') $expense[]=$val;
+                }
+            }
+        } else {
+            for ($i = 6; $i >= 0; $i--) {
+                $date = date('Y-m-d', strtotime("-$i day"));
+                $labels[] = date('M d', strtotime($date));
+                foreach (['sale','purchase','expense'] as $t) {
+                    $r = $conn->query("SELECT COALESCE(SUM(amount),0) t FROM transactions WHERE type='$t' AND txn_date='$date'");
+                    $val = (float)$r->fetch_assoc()['t'];
+                    if($t=='sale') $sale[]=$val; if($t=='purchase') $purchase[]=$val; if($t=='expense') $expense[]=$val;
+                }
+            }
+        }
+        respond(["success"=>true,"labels"=>$labels,"sale"=>$sale,"purchase"=>$purchase,"expense"=>$expense]);
     }
+
     if ($action === 'salesbyuser') {
         $res = $conn->query("SELECT created_by_name, SUM(amount) total FROM transactions WHERE type='sale' AND created_by_name != '' GROUP BY created_by_name ORDER BY total DESC");
         $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
+        respond(["success"=>true,"data"=>$rows]);
+    }
+
+    if ($action === 'productprofit') {
+        $res = $conn->query("SELECT item_source, item_name, quantity, amount FROM transactions WHERE type='sale'");
+        $agg = [];
+        while ($r = $res->fetch_assoc()) {
+            $name = $r['item_name']; $source = $r['item_source'];
+            $qty = (int)$r['quantity']; $amount = (float)$r['amount'];
+            $unitCost = 0;
+
+            if ($source === 'accessories') {
+                $cr = $conn->query("SELECT purchase_price FROM accessories_stock WHERE model='".$conn->real_escape_string($name)."' LIMIT 1");
+                if ($crow = $cr->fetch_assoc()) $unitCost = (float)$crow['purchase_price'];
+            } elseif ($source === 'parts') {
+                $cr = $conn->query("SELECT purchase_price FROM parts_stock WHERE model='".$conn->real_escape_string($name)."' LIMIT 1");
+                if ($crow = $cr->fetch_assoc()) $unitCost = (float)$crow['purchase_price'];
+            } elseif ($source === 'mobile') {
+                $cr = $conn->query("SELECT purchase_price FROM mobile_stock WHERE CONCAT(brand,' ',model)='".$conn->real_escape_string($name)."' LIMIT 1");
+                if ($crow = $cr->fetch_assoc()) $unitCost = (float)$crow['purchase_price'];
+            }
+
+            $cost = $unitCost * $qty;
+            $profit = $amount - $cost;
+
+            if (!isset($agg[$name])) $agg[$name] = ['qty'=>0,'revenue'=>0,'profit'=>0];
+            $agg[$name]['qty'] += $qty;
+            $agg[$name]['revenue'] += $amount;
+            $agg[$name]['profit'] += $profit;
+        }
+        $rows = [];
+        foreach ($agg as $name => $v) $rows[] = ['item_name'=>$name,'qty'=>$v['qty'],'revenue'=>$v['revenue'],'profit'=>$v['profit']];
+        usort($rows, function($a,$b){ return $b['profit'] <=> $a['profit']; });
+        $rows = array_slice($rows, 0, 8);
         respond(["success"=>true,"data"=>$rows]);
     }
 }
