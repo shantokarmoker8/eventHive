@@ -821,3 +821,273 @@ tbody tr:hover {
     width: 100%;
   }
 }
+/* ---------- TOPBAR ACTIONS & NOTIFICATION ---------- */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.notif-wrap {
+  position: relative;
+}
+.notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+}
+.notif-dropdown {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 280px;
+  max-height: 320px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(26, 31, 43, 0.12);
+  z-index: 150;
+}
+.notif-dropdown.show {
+  display: block;
+}
+.notif-header {
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+.notif-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.notif-item:last-child {
+  border: none;
+}
+.notif-item small {
+  color: var(--gray);
+}
+.notif-empty {
+  padding: 16px 14px;
+  font-size: 12.5px;
+  color: var(--gray);
+  text-align: center;
+}
+
+/* ---------- DASHBOARD LAYOUT ---------- */
+.dash-top {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.stat-grid-2x2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat-grid-2x2 .stat-card {
+  padding: 14px;
+}
+.stat-grid-2x2 .stat-card .info p {
+  font-size: 11px;
+}
+.stat-grid-2x2 .stat-card .info h3 {
+  font-size: 16px;
+}
+.stat-grid-2x2 .stat-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.stat-grid-2x2 .stat-icon .icon {
+  width: 15px;
+  height: 15px;
+}
+.job-panel {
+  margin-bottom: 0;
+  padding: 14px;
+}
+.job-panel h2 {
+  font-size: 13.5px;
+  margin-bottom: 10px;
+}
+.job-panel .job-status-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.job-pill {
+  padding: 8px 4px;
+}
+.job-pill span {
+  font-size: 15px;
+}
+.job-pill small {
+  font-size: 9px;
+}
+
+.dash-charts {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.chart-panel {
+  padding: 14px;
+  margin-bottom: 0;
+}
+.chart-panel h2 {
+  font-size: 13.5px;
+  margin-bottom: 10px;
+}
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.period-toggle {
+  display: flex;
+  gap: 5px;
+}
+.period-toggle button {
+  padding: 5px 9px;
+  font-size: 10.5px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: #fff;
+  cursor: pointer;
+  color: var(--gray);
+  font-weight: 500;
+}
+.period-toggle button.active {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+.chart-panel .chart-wrap {
+  height: 190px;
+}
+
+.product-panel {
+  padding: 14px;
+  margin-bottom: 0;
+}
+.product-panel h2 {
+  font-size: 13.5px;
+  margin-bottom: 10px;
+}
+.product-table-wrap table {
+  min-width: 400px;
+  font-size: 12px;
+}
+.product-table-wrap thead th {
+  padding: 7px 10px;
+  font-size: 10.5px;
+}
+.product-table-wrap tbody td {
+  padding: 8px 10px;
+}
+.product-table-wrap {
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+/* ---------- SMALLER ICON BUTTONS (esp. mobile) ---------- */
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.icon-btn svg {
+  width: 13px;
+  height: 13px;
+}
+.icon-btn-top {
+  width: 32px;
+  height: 32px;
+}
+
+@media (max-width: 1024px) {
+  .dash-top {
+    grid-template-columns: 1fr;
+  }
+  .dash-charts {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .stat-grid-2x2 {
+    gap: 8px;
+  }
+  .stat-grid-2x2 .stat-card {
+    padding: 10px;
+    flex-direction: row;
+    align-items: center;
+  }
+  .stat-grid-2x2 .stat-icon {
+    order: 0;
+    margin-left: 6px;
+  }
+  .job-panel .job-status-row {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .job-pill {
+    padding: 6px 2px;
+  }
+  .job-pill span {
+    font-size: 13px;
+  }
+  .job-pill small {
+    font-size: 8px;
+  }
+  .icon-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+  }
+  .icon-btn svg {
+    width: 12px;
+    height: 12px;
+  }
+  .icon-btn-top {
+    width: 30px;
+    height: 30px;
+  }
+  .btn {
+    padding: 8px 11px;
+    font-size: 11.5px;
+  }
+  .notif-dropdown {
+    width: 240px;
+    right: -40px;
+  }
+  .chart-panel .chart-wrap {
+    height: 160px;
+  }
+  .period-toggle button {
+    padding: 4px 7px;
+    font-size: 9.5px;
+  }
+}
