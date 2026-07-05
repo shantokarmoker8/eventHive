@@ -89,7 +89,7 @@
 
   <div class="nav-group-label">Inventory</div>
   <a class="nav-item <?php echo $current=='accessories.php'?'active':''; ?>" href="accessories.php"><svg class="icon"><use href="#icon-plug"/></svg> Accessories Stock</a>
-  <a class="nav-item <?php echo $current=='parts.php'?'active':''; ?>" href="parts.php"><svg class="icon"><use href="#icon-display"/></svg> Mobile Parts Stock</a>
+  <a class="nav-item <?php echo $current=='parts.php'?'active':''; ?>" href="parts.php"><svg class="icon"><use href="#icon-cpu"/></svg> Mobile Parts Stock</a>
   <a class="nav-item <?php echo $current=='mobile.php'?'active':''; ?>" href="mobile.php"><svg class="icon"><use href="#icon-phone"/></svg> Mobile Stock</a>
   <?php if($role==='admin'): ?>
   <a class="nav-item <?php echo $current=='suppliers.php'?'active':''; ?>" href="suppliers.php"><svg class="icon"><use href="#icon-truck"/></svg> Suppliers</a>

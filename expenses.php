@@ -18,8 +18,9 @@ require_once __DIR__ . '/includes/sidebar.php';
 
 <div class="modal-bg" id="expenseModalBg">
   <div class="modal">
-    <h3>New Expense</h3>
+    <h3 id="expenseModalTitle">New Expense</h3>
     <form id="expenseForm">
+      <input type="hidden" id="expId">
       <div class="field"><label>Description</label><input type="text" id="expName" required></div>
       <div class="field-row">
         <div class="field"><label>Amount</label><input type="number" step="0.01" id="expAmount" required></div>
@@ -49,16 +50,29 @@ async function loadExpenses(){
     <tr>
       <td>${r.txn_date}</td><td>${r.item_name}</td><td>${fmt(r.amount)}</td><td>${r.note||'-'}</td>
       <td class="action-btns">
+        <button class="icon-btn" onclick='editExpense(${JSON.stringify(r)})'><svg class="icon" style="width:15px;height:15px"><use href="#icon-edit"/></svg></button>
         ${ROLE==='admin'?`<button class="icon-btn del" onclick="deleteExpense(${r.id})"><svg class="icon" style="width:15px;height:15px"><use href="#icon-trash"/></svg></button>`:''}
       </td>
     </tr>`).join('');
   gsap.fromTo(body.querySelectorAll('tr'),{opacity:0},{opacity:1,duration:.3,stagger:.03});
 }
-function openExpenseModal(){
-  document.getElementById('expenseForm').reset();
-  document.getElementById('expDate').value = new Date().toISOString().slice(0,10);
+function openExpenseModal(data=null){
+  if(data){
+    document.getElementById('expenseModalTitle').innerText='Update Expense';
+    document.getElementById('expId').value=data.id;
+    document.getElementById('expName').value=data.item_name;
+    document.getElementById('expAmount').value=data.amount;
+    document.getElementById('expDate').value=data.txn_date;
+    document.getElementById('expNote').value=data.note||'';
+  } else {
+    document.getElementById('expenseModalTitle').innerText='New Expense';
+    document.getElementById('expenseForm').reset();
+    document.getElementById('expId').value='';
+    document.getElementById('expDate').value = new Date().toISOString().slice(0,10);
+  }
   openModal('expenseModalBg');
 }
+function editExpense(d){ openExpenseModal(d); }
 function deleteExpense(id){
   confirmDelete(async ()=>{
     const fd=new FormData(); fd.append('id',id);
@@ -70,12 +84,15 @@ function deleteExpense(id){
 }
 document.getElementById('expenseForm').addEventListener('submit', async e=>{
   e.preventDefault();
+  const id = document.getElementById('expId').value;
   const fd = new FormData();
   fd.append('item_name', document.getElementById('expName').value);
   fd.append('amount', document.getElementById('expAmount').value);
   fd.append('txn_date', document.getElementById('expDate').value);
   fd.append('note', document.getElementById('expNote').value);
-  const res = await fetch(`${API}?module=expense&action=add`,{method:'POST',body:fd});
+  let url = `${API}?module=expense&action=add`;
+  if(id){ fd.append('id', id); url = `${API}?module=expense&action=update`; }
+  const res = await fetch(url,{method:'POST',body:fd});
   const d = await res.json();
   if(checkAuth(d)) return;
   if(d.success){ toast(d.message); closeModal('expenseModalBg'); loadExpenses(); } else toast(d.message,'error');

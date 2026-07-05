@@ -11,7 +11,7 @@ require_once __DIR__ . '/includes/sidebar.php';
     <button class="btn" onclick="openItemModal()"><svg class="icon" style="width:14px;height:14px"><use href="#icon-plus"/></svg> Add Item</button>
   </div>
   <div class="table-wrap"><table>
-    <thead><tr><th>Item Name</th><th>Quantity</th><th>Purchase Price</th><th>Sale Price</th><th>Reorder Level</th><th>Action</th></tr></thead>
+    <thead><tr><th>Item Name</th><th>Quantity</th><th>Purchase Price</th><th>Sale Price</th><th>Reorder Level</th><th>Supplier</th><th>Action</th></tr></thead>
     <tbody id="itemBody"></tbody>
   </table></div>
 </div>
@@ -28,7 +28,10 @@ require_once __DIR__ . '/includes/sidebar.php';
       </div>
       <div class="field-row">
         <div class="field"><label>Purchase Price</label><input type="number" step="0.01" id="itemPurchase" required></div>
-        <div class="field"><label>Sale Price</label><input type="number" step="0.01" id="itemSale" required></div>
+        <div class="field"><label>Sale Price (Optional)</label><input type="number" step="0.01" id="itemSale" placeholder="Set later during sale"></div>
+      </div>
+      <div class="field"><label>Supplier (Optional)</label>
+        <select id="itemSupplier"><option value="0">-- No supplier --</option></select>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn outline" onclick="closeModal('itemModalBg')">Cancel</button>
@@ -44,7 +47,10 @@ require_once __DIR__ . '/includes/sidebar.php';
     <form id="sellForm">
       <input type="hidden" id="sellId">
       <p id="sellAvailable" style="color:var(--gray);font-size:13px;margin-bottom:12px;"></p>
-      <div class="field"><label>Quantity to Sell</label><input type="number" id="sellQty" min="1" required></div>
+      <div class="field-row">
+        <div class="field"><label>Quantity to Sell</label><input type="number" id="sellQty" min="1" required></div>
+        <div class="field"><label>Sale Price (per unit)</label><input type="number" step="0.01" id="sellPrice" required></div>
+      </div>
       <div class="field-row">
         <div class="field"><label>Customer Name (optional)</label><input type="text" id="sellCustomerName"></div>
         <div class="field"><label>Customer Phone (optional)</label><input type="text" id="sellCustomerPhone"></div>
@@ -61,16 +67,28 @@ require_once __DIR__ . '/includes/sidebar.php';
 <script>
 const API='api.php'; const MODULE='accessories'; const CURRENCY='<?php echo $currency; ?>';
 function fmt(n){ return CURRENCY+' '+Number(n).toLocaleString(); }
+let suppliersCache = [];
+
+async function loadSuppliersForSelect(selectedId=0){
+  const res = await fetch(`${API}?module=supplier&action=list`);
+  const d = await res.json();
+  if(d.success) suppliersCache = d.data;
+  const sel = document.getElementById('itemSupplier');
+  sel.innerHTML = '<option value="0">-- No supplier --</option>' + suppliersCache.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  sel.value = selectedId || 0;
+}
 
 async function loadItems(){
   const res = await fetch(`${API}?module=${MODULE}&action=list`);
   const d = await res.json();
   if(checkAuth(d)) return;
   const body = document.getElementById('itemBody');
-  if(!d.success || d.data.length===0){ body.innerHTML=`<tr><td colspan="6" class="empty">No records found</td></tr>`; return; }
+  if(!d.success || d.data.length===0){ body.innerHTML=`<tr><td colspan="7" class="empty">No records found</td></tr>`; return; }
   body.innerHTML = d.data.map(r=>`
     <tr>
-      <td>${r.model}</td><td>${r.quantity}</td><td>${fmt(r.purchase_price)}</td><td>${fmt(r.sale_price)}</td><td>${r.reorder_level}</td>
+      <td>${r.model}</td><td>${r.quantity}</td><td>${fmt(r.purchase_price)}</td>
+      <td>${r.sale_price>0?fmt(r.sale_price):'<span style="color:var(--gray)">Not set</span>'}</td>
+      <td>${r.reorder_level}</td><td>${r.supplier_name||'-'}</td>
       <td class="action-btns">
         <button class="icon-btn sell" onclick='openSellModal(${JSON.stringify(r)})' title="Sell"><svg class="icon" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></button>
         <button class="icon-btn" onclick='editItem(${JSON.stringify(r)})'><svg class="icon" style="width:15px;height:15px"><use href="#icon-edit"/></svg></button>
@@ -80,7 +98,8 @@ async function loadItems(){
   gsap.fromTo(body.querySelectorAll('tr'),{opacity:0},{opacity:1,duration:.3,stagger:.03});
 }
 
-function openItemModal(data=null){
+async function openItemModal(data=null){
+  await loadSuppliersForSelect(data ? data.supplier_id : 0);
   if(data){
     document.getElementById('itemModalTitle').innerText='Update Item';
     document.getElementById('itemId').value=data.id;
@@ -88,7 +107,7 @@ function openItemModal(data=null){
     document.getElementById('itemQty').value=data.quantity;
     document.getElementById('itemReorder').value=data.reorder_level;
     document.getElementById('itemPurchase').value=data.purchase_price;
-    document.getElementById('itemSale').value=data.sale_price;
+    document.getElementById('itemSale').value=data.sale_price>0?data.sale_price:'';
   } else {
     document.getElementById('itemModalTitle').innerText='Add Accessory';
     document.getElementById('itemForm').reset();
@@ -115,7 +134,8 @@ document.getElementById('itemForm').addEventListener('submit', async e=>{
   fd.append('quantity', document.getElementById('itemQty').value);
   fd.append('reorder_level', document.getElementById('itemReorder').value);
   fd.append('purchase_price', document.getElementById('itemPurchase').value);
-  fd.append('sale_price', document.getElementById('itemSale').value);
+  fd.append('sale_price', document.getElementById('itemSale').value || 0);
+  fd.append('supplier_id', document.getElementById('itemSupplier').value || 0);
   let url = `${API}?module=${MODULE}&action=add`;
   if(id){ fd.append('id',id); url=`${API}?module=${MODULE}&action=update`; }
   const res = await fetch(url,{method:'POST',body:fd});
@@ -130,6 +150,7 @@ function openSellModal(data){
   document.getElementById('sellForm').reset();
   document.getElementById('sellId').value = data.id;
   document.getElementById('sellQty').max = data.quantity;
+  document.getElementById('sellPrice').value = data.sale_price>0?data.sale_price:'';
   openModal('sellModalBg');
 }
 document.getElementById('sellForm').addEventListener('submit', async e=>{
@@ -137,6 +158,7 @@ document.getElementById('sellForm').addEventListener('submit', async e=>{
   const fd = new FormData();
   fd.append('id', document.getElementById('sellId').value);
   fd.append('sell_qty', document.getElementById('sellQty').value);
+  fd.append('sale_price', document.getElementById('sellPrice').value);
   fd.append('customer_name', document.getElementById('sellCustomerName').value);
   fd.append('customer_phone', document.getElementById('sellCustomerPhone').value);
   const res = await fetch(`${API}?module=${MODULE}&action=sell`,{method:'POST',body:fd});

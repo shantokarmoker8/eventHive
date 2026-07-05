@@ -16,15 +16,54 @@ function respond($data) {
 }
 
 /* =========================================================
+   CATEGORIES
+   ========================================================= */
+if ($module === 'category') {
+    if ($action === 'list') {
+        $type = $conn->real_escape_string($_GET['type'] ?? '');
+        $res = $conn->query("SELECT * FROM categories WHERE type='$type' ORDER BY name ASC");
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
+        respond(["success" => true, "data" => $rows]);
+    }
+    if ($action === 'add') {
+        $type = $conn->real_escape_string($_POST['type'] ?? '');
+        $name = $conn->real_escape_string($_POST['name'] ?? '');
+        if ($name === '' || !in_array($type, ['accessories','parts'])) respond(["success"=>false,"message"=>"Category name is required"]);
+        $stmt = $conn->prepare("INSERT INTO categories (type, name) VALUES (?,?)");
+        $stmt->bind_param("ss", $type, $name);
+        $stmt->execute();
+        respond(["success"=>true,"message"=>"Category added successfully","id"=>$stmt->insert_id]);
+    }
+    if ($action === 'update') {
+        $id = (int)($_POST['id'] ?? 0);
+        $name = $conn->real_escape_string($_POST['name'] ?? '');
+        if ($name === '') respond(["success"=>false,"message"=>"Category name is required"]);
+        $stmt = $conn->prepare("UPDATE categories SET name=? WHERE id=?");
+        $stmt->bind_param("si", $name, $id);
+        $stmt->execute();
+        respond(["success"=>true,"message"=>"Category updated successfully"]);
+    }
+    if ($action === 'delete') {
+        $id = (int)($_POST['id'] ?? 0);
+        $stmt = $conn->prepare("DELETE FROM categories WHERE id=?");
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        respond(["success"=>true,"message"=>"Category deleted successfully"]);
+    }
+}
+
+/* =========================================================
    STOCK MODULES: accessories, parts, mobile
    ========================================================= */
 if (isset($stockTables[$module])) {
     $table = $stockTables[$module];
 
     if ($action === 'list') {
-        $res = $conn->query("SELECT t.*, s.name AS supplier_name FROM $table t LEFT JOIN suppliers s ON t.supplier_id = s.id ORDER BY t.id DESC");
-        $rows = [];
-        while ($r = $res->fetch_assoc()) $rows[] = $r;
+        $res = $conn->query("SELECT t.*, s.name AS supplier_name, c.name AS category_name FROM $table t
+                              LEFT JOIN suppliers s ON t.supplier_id = s.id
+                              LEFT JOIN categories c ON t.category_id = c.id
+                              ORDER BY t.id DESC");
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
         respond(["success" => true, "data" => $rows]);
     }
 
@@ -35,21 +74,21 @@ if (isset($stockTables[$module])) {
         $sp = (float)($_POST['sale_price'] ?? 0);
         $rl = (int)($_POST['reorder_level'] ?? 5);
         $supplier_id = (int)($_POST['supplier_id'] ?? 0);
+        $category_id = (int)($_POST['category_id'] ?? 0);
         $itemName = '';
 
         if ($module === 'accessories') {
             $model = $conn->real_escape_string($_POST['model'] ?? '');
             if ($model === '') respond(["success" => false, "message" => "Name is required"]);
-            $stmt = $conn->prepare("INSERT INTO accessories_stock (model,quantity,purchase_price,sale_price,reorder_level,supplier_id) VALUES (?,?,?,?,?,?)");
-            $stmt->bind_param("siddii", $model, $qty, $pp, $sp, $rl, $supplier_id);
+            $stmt = $conn->prepare("INSERT INTO accessories_stock (model,quantity,purchase_price,sale_price,reorder_level,supplier_id,category_id) VALUES (?,?,?,?,?,?,?)");
+            $stmt->bind_param("siddiii", $model, $qty, $pp, $sp, $rl, $supplier_id, $category_id);
             $stmt->execute();
             $itemName = $model;
         } elseif ($module === 'parts') {
-            $category = $conn->real_escape_string($_POST['category'] ?? 'other');
             $model = $conn->real_escape_string($_POST['model'] ?? '');
             if ($model === '') respond(["success" => false, "message" => "Model is required"]);
-            $stmt = $conn->prepare("INSERT INTO parts_stock (category,model,quantity,purchase_price,sale_price,reorder_level,supplier_id) VALUES (?,?,?,?,?,?,?)");
-            $stmt->bind_param("ssiddii", $category, $model, $qty, $pp, $sp, $rl, $supplier_id);
+            $stmt = $conn->prepare("INSERT INTO parts_stock (category,model,quantity,purchase_price,sale_price,reorder_level,supplier_id,category_id) VALUES ('other',?,?,?,?,?,?,?)");
+            $stmt->bind_param("siddiii", $model, $qty, $pp, $sp, $rl, $supplier_id, $category_id);
             $stmt->execute();
             $itemName = $model;
         } else {
@@ -83,16 +122,16 @@ if (isset($stockTables[$module])) {
         $sp = (float)($_POST['sale_price'] ?? 0);
         $rl = (int)($_POST['reorder_level'] ?? 5);
         $supplier_id = (int)($_POST['supplier_id'] ?? 0);
+        $category_id = (int)($_POST['category_id'] ?? 0);
 
         if ($module === 'accessories') {
             $model = $conn->real_escape_string($_POST['model'] ?? '');
-            $stmt = $conn->prepare("UPDATE accessories_stock SET model=?,quantity=?,purchase_price=?,sale_price=?,reorder_level=?,supplier_id=? WHERE id=?");
-            $stmt->bind_param("siddiii", $model, $qty, $pp, $sp, $rl, $supplier_id, $id);
+            $stmt = $conn->prepare("UPDATE accessories_stock SET model=?,quantity=?,purchase_price=?,sale_price=?,reorder_level=?,supplier_id=?,category_id=? WHERE id=?");
+            $stmt->bind_param("siddiiii", $model, $qty, $pp, $sp, $rl, $supplier_id, $category_id, $id);
         } elseif ($module === 'parts') {
-            $category = $conn->real_escape_string($_POST['category'] ?? 'other');
             $model = $conn->real_escape_string($_POST['model'] ?? '');
-            $stmt = $conn->prepare("UPDATE parts_stock SET category=?,model=?,quantity=?,purchase_price=?,sale_price=?,reorder_level=?,supplier_id=? WHERE id=?");
-            $stmt->bind_param("ssiddiii", $category, $model, $qty, $pp, $sp, $rl, $supplier_id, $id);
+            $stmt = $conn->prepare("UPDATE parts_stock SET model=?,quantity=?,purchase_price=?,sale_price=?,reorder_level=?,supplier_id=?,category_id=? WHERE id=?");
+            $stmt->bind_param("siddiiii", $model, $qty, $pp, $sp, $rl, $supplier_id, $category_id, $id);
         } else {
             $phone_type = $conn->real_escape_string($_POST['phone_type'] ?? 'smartphone');
             $brand = $conn->real_escape_string($_POST['brand'] ?? '');
@@ -120,6 +159,7 @@ if (isset($stockTables[$module])) {
         $custName = $conn->real_escape_string($_POST['customer_name'] ?? '');
         $custPhone = $conn->real_escape_string($_POST['customer_phone'] ?? '');
         $overridePrice = ($_POST['sale_price'] ?? '') !== '' ? (float)$_POST['sale_price'] : null;
+        $dueAmount = (float)($_POST['due_amount'] ?? 0);
 
         $res = $conn->query("SELECT * FROM $table WHERE id=$id");
         $item = $res->fetch_assoc();
@@ -129,19 +169,20 @@ if (isset($stockTables[$module])) {
         }
 
         $unitPrice = $overridePrice !== null ? $overridePrice : (float)($item['sale_price'] ?? 0);
-        if ($unitPrice <= 0) {
-            respond(["success" => false, "message" => "Please enter a sale price for this item"]);
-        }
+        if ($unitPrice <= 0) respond(["success" => false, "message" => "Please enter a sale price for this item"]);
 
         $itemName = $module === 'mobile' ? $item['brand'] . ' ' . $item['model'] : $item['model'];
         $saleAmount = $sellQty * $unitPrice;
+        if ($dueAmount > $saleAmount) $dueAmount = $saleAmount;
+        $paidAmount = $saleAmount - $dueAmount;
+
         $newQty = $item['quantity'] - $sellQty;
         $conn->query("UPDATE $table SET quantity=$newQty WHERE id=$id");
 
-        $note = 'Sold from stock';
+        $note = $dueAmount > 0 ? 'Sold from stock (partial due)' : 'Sold from stock';
         $date = date('Y-m-d');
-        $stmt = $conn->prepare("INSERT INTO transactions (type,item_source,item_name,quantity,amount,note,txn_date,customer_name,customer_phone,stock_id) VALUES ('sale',?,?,?,?,?,?,?,?,?)");
-        $stmt->bind_param("ssidssssi", $module, $itemName, $sellQty, $saleAmount, $note, $date, $custName, $custPhone, $id);
+        $stmt = $conn->prepare("INSERT INTO transactions (type,item_source,item_name,quantity,amount,note,txn_date,customer_name,customer_phone,stock_id,due_amount,paid_amount) VALUES ('sale',?,?,?,?,?,?,?,?,?,?,?)");
+        $stmt->bind_param("ssidssssidd", $module, $itemName, $sellQty, $saleAmount, $note, $date, $custName, $custPhone, $id, $dueAmount, $paidAmount);
         $stmt->execute();
         $newId = $stmt->insert_id;
 
@@ -195,17 +236,15 @@ if ($module === 'customer') {
 }
 
 /* =========================================================
-   SUPPLIERS (list accessible to admin+cashier, manage admin-only)
+   SUPPLIERS
    ========================================================= */
 if ($module === 'supplier') {
     if ($action === 'list') {
-        requireRole(['admin', 'cashier', 'technician']);
         $res = $conn->query("SELECT * FROM suppliers ORDER BY name ASC");
         $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
         respond(["success" => true, "data" => $rows]);
     }
     if ($action === 'add') {
-        requireRole(['admin']);
         $name = $conn->real_escape_string($_POST['name'] ?? '');
         $phone = $conn->real_escape_string($_POST['phone'] ?? '');
         $email = $conn->real_escape_string($_POST['email'] ?? '');
@@ -215,7 +254,7 @@ if ($module === 'supplier') {
         $stmt = $conn->prepare("INSERT INTO suppliers (name,phone,email,address,due_amount) VALUES (?,?,?,?,?)");
         $stmt->bind_param("ssssd", $name, $phone, $email, $address, $due);
         $stmt->execute();
-        respond(["success" => true, "message" => "Supplier added successfully"]);
+        respond(["success" => true, "message" => "Supplier added successfully", "id" => $stmt->insert_id]);
     }
     if ($action === 'update') {
         requireRole(['admin']);
@@ -278,6 +317,7 @@ if ($module === 'job') {
         $labor_cost = (float)($_POST['labor_cost'] ?? 0);
         $status = $conn->real_escape_string($_POST['status'] ?? 'received');
         $warranty = (int)($_POST['warranty_days'] ?? 0);
+        $dueAmountInput = (float)($_POST['due_amount'] ?? 0);
 
         $newParts = json_decode($_POST['parts_json'] ?? '[]', true);
         if (!is_array($newParts)) $newParts = [];
@@ -353,8 +393,12 @@ if ($module === 'job') {
             $prevRes = $conn->query("SELECT status FROM jobs WHERE id=$id");
             $prev = $prevRes->fetch_assoc();
 
-            $stmt = $conn->prepare("UPDATE jobs SET device_model=?,imei=?,problem_description=?,parts_used=?,parts_cost=?,labor_cost=?,final_cost=?,status=?,estimated_cost=?,warranty_days=?,technician=? WHERE id=?");
-            $stmt->bind_param("ssssddssdisi", $device, $imei, $problem, $partsJsonFinal, $partsCost, $labor_cost, $finalCost, $status, $estimate, $warranty, $technician, $id);
+            $dueAmount = $dueAmountInput;
+            if ($dueAmount > $finalCost) $dueAmount = $finalCost;
+            $paidAmount = $finalCost - $dueAmount;
+
+            $stmt = $conn->prepare("UPDATE jobs SET device_model=?,imei=?,problem_description=?,parts_used=?,parts_cost=?,labor_cost=?,final_cost=?,status=?,estimated_cost=?,warranty_days=?,technician=?,due_amount=?,paid_amount=? WHERE id=?");
+            $stmt->bind_param("ssssddssdisddi", $device, $imei, $problem, $partsJsonFinal, $partsCost, $labor_cost, $finalCost, $status, $estimate, $warranty, $technician, $dueAmount, $paidAmount, $id);
             $stmt->execute();
 
             if ($status === 'delivered' && $prev && $prev['status'] !== 'delivered' && $finalCost > 0) {
@@ -363,8 +407,8 @@ if ($module === 'job') {
                 $itemName = 'Repair: ' . $device;
                 $note = 'Service payment (Parts: ' . $partsCost . ', Labor: ' . $labor_cost . ')';
                 $date = date('Y-m-d');
-                $stmt2 = $conn->prepare("INSERT INTO transactions (type,item_source,item_name,quantity,amount,note,txn_date,customer_name,customer_phone,created_by_name) VALUES ('sale','service',?,1,?,?,?,?,?,?)");
-                $stmt2->bind_param("sdsssss", $itemName, $finalCost, $note, $date, $c['name'], $c['phone'], $userName);
+                $stmt2 = $conn->prepare("INSERT INTO transactions (type,item_source,item_name,quantity,amount,note,txn_date,customer_name,customer_phone,created_by_name,due_amount,paid_amount) VALUES ('sale','service',?,1,?,?,?,?,?,?,?,?)");
+                $stmt2->bind_param("sdsssssdd", $itemName, $finalCost, $note, $date, $c['name'], $c['phone'], $userName, $dueAmount, $paidAmount);
                 $stmt2->execute();
             }
             respond(["success" => true, "message" => "Job updated successfully"]);
@@ -394,7 +438,7 @@ if ($module === 'job') {
 }
 
 /* =========================================================
-   SALES (view / delete / invoice / return)
+   SALES
    ========================================================= */
 if ($module === 'sale') {
     if ($action === 'list') {
@@ -424,21 +468,24 @@ if ($module === 'sale') {
         $res = $conn->query("SELECT * FROM transactions WHERE id=$txnId AND type='sale'");
         $txn = $res->fetch_assoc();
         if (!$txn) respond(["success" => false, "message" => "Sale entry not found"]);
-
         if ($txn['item_source'] === 'service' || !isset($stockTables[$txn['item_source']]) || (int)$txn['stock_id'] <= 0) {
             respond(["success" => false, "message" => "This entry cannot be returned automatically (no linked stock item)."]);
         }
-
         $table = $stockTables[$txn['item_source']];
         $stockId = (int)$txn['stock_id'];
         $qty = (int)$txn['quantity'];
         $conn->query("UPDATE $table SET quantity = quantity + $qty WHERE id=$stockId");
-
         $stmt = $conn->prepare("DELETE FROM transactions WHERE id=?");
         $stmt->bind_param("i", $txnId);
         $stmt->execute();
-
         respond(["success" => true, "message" => "Item returned and stock restored successfully"]);
+    }
+    if ($action === 'settledue') {
+        $txnId = (int)($_POST['txn_id'] ?? 0);
+        $stmt = $conn->prepare("UPDATE transactions SET paid_amount = paid_amount + due_amount, due_amount = 0 WHERE id=?");
+        $stmt->bind_param("i", $txnId);
+        $stmt->execute();
+        respond(["success" => true, "message" => "Due marked as settled"]);
     }
 }
 
@@ -571,7 +618,21 @@ if ($module === 'dashboard') {
         $jobStats = $conn->query("SELECT status, COUNT(*) c FROM jobs GROUP BY status");
         $jobs = []; while ($r = $jobStats->fetch_assoc()) $jobs[$r['status']] = (int)$r['c'];
 
-        respond(["success" => true, "totalPurchase" => $totalPurchase, "totalSale" => $totalSale, "totalExpense" => $totalExpense, "profit" => $profit, "jobStats" => $jobs]);
+        $totalDue = $conn->query("SELECT COALESCE(SUM(due_amount),0) t FROM transactions WHERE due_amount > 0");
+        $dueFromSales = (float)$totalDue->fetch_assoc()['t'];
+        $dueFromJobs = $conn->query("SELECT COALESCE(SUM(due_amount),0) t FROM jobs WHERE due_amount > 0");
+        $dueFromJobsVal = (float)$dueFromJobs->fetch_assoc()['t'];
+        $totalDueAmount = $dueFromSales + $dueFromJobsVal;
+
+        respond([
+            "success" => true,
+            "totalPurchase" => $totalPurchase,
+            "totalSale" => $totalSale,
+            "totalExpense" => $totalExpense,
+            "profit" => $profit,
+            "jobStats" => $jobs,
+            "totalDue" => $totalDueAmount
+        ]);
     }
 
     if ($action === 'lowstock') {
@@ -581,6 +642,20 @@ if ($module === 'dashboard') {
             while ($r = $res->fetch_assoc()) { $r['category'] = $label; $lowStock[] = $r; }
         }
         respond(["success" => true, "data" => $lowStock]);
+    }
+
+    if ($action === 'duelist') {
+        $rows = [];
+        $res = $conn->query("SELECT id, item_name, customer_name, customer_phone, due_amount, txn_date, item_source FROM transactions WHERE due_amount > 0 ORDER BY txn_date DESC");
+        while ($r = $res->fetch_assoc()) {
+            $rows[] = ["source" => "sale", "id" => $r['id'], "item_name" => $r['item_name'], "customer_name" => $r['customer_name'], "customer_phone" => $r['customer_phone'], "due_amount" => $r['due_amount'], "date" => $r['txn_date']];
+        }
+        $res2 = $conn->query("SELECT j.id, j.device_model, c.name AS customer_name, c.phone AS customer_phone, j.due_amount, j.updated_at FROM jobs j JOIN customers c ON j.customer_id=c.id WHERE j.due_amount > 0");
+        while ($r = $res2->fetch_assoc()) {
+            $rows[] = ["source" => "job", "id" => $r['id'], "item_name" => "Repair: " . $r['device_model'], "customer_name" => $r['customer_name'], "customer_phone" => $r['customer_phone'], "due_amount" => $r['due_amount'], "date" => date('Y-m-d', strtotime($r['updated_at']))];
+        }
+        usort($rows, function($a,$b){ return strtotime($b['date']) <=> strtotime($a['date']); });
+        respond(["success" => true, "data" => $rows]);
     }
 
     if ($action === 'chart') {
@@ -638,7 +713,6 @@ if ($module === 'dashboard') {
             $name = $r['item_name']; $source = $r['item_source'];
             $qty = (int)$r['quantity']; $amount = (float)$r['amount'];
             $unitCost = 0;
-
             if ($source === 'accessories') {
                 $cr = $conn->query("SELECT purchase_price FROM accessories_stock WHERE model='" . $conn->real_escape_string($name) . "' LIMIT 1");
                 if ($crow = $cr->fetch_assoc()) $unitCost = (float)$crow['purchase_price'];
@@ -649,10 +723,8 @@ if ($module === 'dashboard') {
                 $cr = $conn->query("SELECT purchase_price FROM mobile_stock WHERE CONCAT(brand,' ',model)='" . $conn->real_escape_string($name) . "' LIMIT 1");
                 if ($crow = $cr->fetch_assoc()) $unitCost = (float)$crow['purchase_price'];
             }
-
             $cost = $unitCost * $qty;
             $profit = $amount - $cost;
-
             if (!isset($agg[$name])) $agg[$name] = ['qty' => 0, 'revenue' => 0, 'profit' => 0];
             $agg[$name]['qty'] += $qty;
             $agg[$name]['revenue'] += $amount;
