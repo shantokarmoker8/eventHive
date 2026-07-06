@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $conn->set_charset("utf8mb4");
         $username = $conn->real_escape_string($_POST['username'] ?? '');
         $password = $conn->real_escape_string($_POST['password'] ?? '');
-        $stmt = $conn->prepare("SELECT id, username, password, full_name, role FROM users WHERE username = ? AND password = ?");
+        $stmt = $conn->prepare("SELECT id, username, password, full_name, role, permissions FROM users WHERE username = ? AND password = ?");
         $stmt->bind_param("ss", $username, $password);
         $stmt->execute();
         $result = $stmt->get_result();
@@ -21,6 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['username'] = $user['username'];
             $_SESSION['full_name'] = $user['full_name'];
             $_SESSION['role'] = $user['role'] ?? 'admin';
+            $_SESSION['permissions'] = $user['permissions'] ?? '[]';
             header("Location: index.php");
             exit;
         } else {

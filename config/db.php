@@ -32,3 +32,19 @@ function getCurrency($conn) {
     $row = $r ? $r->fetch_assoc() : null;
     return $row ? $row['setting_value'] : '৳';
 }
+
+/* ---------- PERMISSION SYSTEM ---------- */
+function hasPermission($key) {
+    $role = $_SESSION['role'] ?? 'admin';
+    if ($role === 'admin') return true;
+    $perms = json_decode($_SESSION['permissions'] ?? '[]', true);
+    if (!is_array($perms)) $perms = [];
+    return in_array($key, $perms);
+}
+function requirePermission($key) {
+    if (!hasPermission($key)) {
+        http_response_code(403);
+        echo json_encode(["success" => false, "message" => "You do not have permission to perform this action."]);
+        exit;
+    }
+}
