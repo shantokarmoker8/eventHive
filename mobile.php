@@ -3,12 +3,19 @@ $pageTitle = "Mobile Stock";
 $pageSub = "Button phones and smartphones";
 require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/sidebar.php';
+$canEdit = hasPermission('mobile_edit');
+$canDelete = hasPermission('mobile_delete');
+$canSell = hasPermission('mobile_sell');
 ?>
+<style>
+.due-notice{background:#fffaeb;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;font-size:12px;color:#92400e;margin-bottom:14px;}
+</style>
+
 <div class="panel">
   <div class="section-head">
     <h2 style="margin:0;"><svg class="icon"><use href="#icon-phone"/></svg> Mobile Stock</h2>
     <div class="search-box"><svg class="icon"><use href="#icon-search"/></svg><input type="text" placeholder="Search brand or model..." oninput="applyFilters()" id="searchInput"></div>
-    <button class="btn" onclick="openItemModal()"><svg class="icon" style="width:14px;height:14px"><use href="#icon-plus"/></svg> Add Mobile</button>
+    <?php if($canEdit): ?><button class="btn" onclick="openItemModal()"><svg class="icon" style="width:14px;height:14px"><use href="#icon-plus"/></svg> Add Mobile</button><?php endif; ?>
   </div>
 
   <div class="filter-row">
@@ -35,6 +42,7 @@ require_once __DIR__ . '/includes/sidebar.php';
 <div class="modal-bg" id="itemModalBg">
   <div class="modal">
     <h3 id="itemModalTitle">Add Mobile</h3>
+    <div class="due-notice">Supplier is required. The full purchase amount will be added as a due to the selected supplier. You can pay it later from the Suppliers page.</div>
     <form id="itemForm">
       <input type="hidden" id="itemId">
       <div class="field"><label>Phone Type</label>
@@ -54,17 +62,13 @@ require_once __DIR__ . '/includes/sidebar.php';
         <div class="field"><label>Sale Price (Optional)</label><input type="number" step="0.01" id="itemSale" placeholder="Can set later during sale"></div>
       </div>
       <div class="field">
-        <label>Supplier (Optional)</label>
+        <label>Supplier (Required)</label>
         <div class="field-with-btn">
-          <div class="field"><select id="itemSupplier" onchange="togglePaidField()"><option value="0">-- No supplier --</option></select></div>
+          <div class="field"><select id="itemSupplier" required><option value="">-- Select Supplier --</option></select></div>
           <button type="button" class="mini-add-btn" onclick="openQuickSupplierModal()" title="Add New Supplier">
             <svg class="icon" style="width:17px;height:17px"><use href="#icon-plus"/></svg>
           </button>
         </div>
-      </div>
-      <div class="field" id="paidField" style="display:none;">
-        <label>Paid Amount to Supplier (leave blank if paying full amount)</label>
-        <input type="number" step="0.01" id="itemPaid" placeholder="e.g. 5000 (rest goes to supplier due)">
       </div>
       <div class="modal-actions">
         <button type="button" class="btn outline" onclick="closeModal('itemModalBg')">Cancel</button>
@@ -127,14 +131,11 @@ async function loadSuppliersForSelect(targetId, selectedId=0){
   const d = await res.json();
   if(d.success) suppliersCache = d.data;
   const sel = document.getElementById(targetId);
-  sel.innerHTML = '<option value="0">-- No supplier --</option>' + suppliersCache.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
-  sel.value = selectedId || 0;
-}
-function togglePaidField(){
-  const supplierId = document.getElementById('itemSupplier').value;
-  document.getElementById('paidField').style.display = (supplierId && supplierId !== '0') ? 'block' : 'none';
+  sel.innerHTML = '<option value="">-- Select Supplier --</option>' + suppliersCache.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  sel.value = selectedId || '';
 }
 function openQuickSupplierModal(){
+  document.getElementById('itemModalBg').style.display='none';
   document.getElementById('quickSupplierForm').reset();
   openModal('quickSupplierModalBg');
 }
@@ -149,7 +150,7 @@ document.getElementById('quickSupplierForm').addEventListener('submit', async e=
     toast(d.message);
     closeModal('quickSupplierModalBg');
     await loadSuppliersForSelect('itemSupplier', d.id);
-    togglePaidField();
+    setTimeout(()=>{ document.getElementById('itemModalBg').style.display='flex'; }, 220);
   } else toast(d.message,'error');
 });
 
@@ -178,6 +179,9 @@ function applyFilters(){
 }
 function renderItems(list){
   const body = document.getElementById('itemBody');
+  const canEdit = <?php echo $canEdit ? 'true' : 'false'; ?>;
+  const canDelete = <?php echo $canDelete ? 'true' : 'false'; ?>;
+  const canSell = <?php echo $canSell ? 'true' : 'false'; ?>;
   if(!list || list.length===0){ body.innerHTML=`<tr><td colspan="9" class="empty">No records found</td></tr>`; return; }
   body.innerHTML = list.map(r=>`
     <tr>
@@ -187,17 +191,16 @@ function renderItems(list){
       <td>${r.sale_price>0?fmt(r.sale_price):'<span style="color:var(--gray)">Not set</span>'}</td>
       <td>${r.supplier_name||'-'}</td>
       <td class="action-btns">
-        <button class="icon-btn sell" onclick='openSellModal(${JSON.stringify(r)})' title="Sell"><svg class="icon" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></button>
-        <button class="icon-btn" onclick='editItem(${JSON.stringify(r)})'><svg class="icon" style="width:15px;height:15px"><use href="#icon-edit"/></svg></button>
-        <button class="icon-btn del" onclick="deleteItem(${r.id})"><svg class="icon" style="width:15px;height:15px"><use href="#icon-trash"/></svg></button>
+        ${canSell?`<button class="icon-btn sell" onclick='openSellModal(${JSON.stringify(r)})' title="Sell"><svg class="icon" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></button>`:''}
+        ${canEdit?`<button class="icon-btn" onclick='editItem(${JSON.stringify(r)})'><svg class="icon" style="width:15px;height:15px"><use href="#icon-edit"/></svg></button>`:''}
+        ${canDelete?`<button class="icon-btn del" onclick="deleteItem(${r.id})"><svg class="icon" style="width:15px;height:15px"><use href="#icon-trash"/></svg></button>`:''}
       </td>
     </tr>`).join('');
   gsap.fromTo(body.querySelectorAll('tr'),{opacity:0},{opacity:1,duration:.3,stagger:.03});
 }
 
 async function openItemModal(data=null){
-  await loadSuppliersForSelect('itemSupplier', data ? data.supplier_id : 0);
-  document.getElementById('paidField').style.display='none';
+  await loadSuppliersForSelect('itemSupplier', data ? data.supplier_id : '');
   if(data){
     document.getElementById('itemModalTitle').innerText='Update Mobile';
     document.getElementById('itemId').value=data.id;
@@ -229,6 +232,8 @@ function deleteItem(id){
 }
 document.getElementById('itemForm').addEventListener('submit', async e=>{
   e.preventDefault();
+  const supplierId = document.getElementById('itemSupplier').value;
+  if(!supplierId){ toast('Supplier is required','error'); return; }
   const id = document.getElementById('itemId').value;
   const fd = new FormData();
   fd.append('phone_type', document.getElementById('itemPhoneType').value);
@@ -239,13 +244,7 @@ document.getElementById('itemForm').addEventListener('submit', async e=>{
   fd.append('reorder_level', document.getElementById('itemReorder').value);
   fd.append('purchase_price', document.getElementById('itemPurchase').value);
   fd.append('sale_price', document.getElementById('itemSale').value || 0);
-  fd.append('supplier_id', document.getElementById('itemSupplier').value || 0);
-  const paidVal = document.getElementById('itemPaid').value;
-  if(!id){
-    const qty = parseFloat(document.getElementById('itemQty').value) || 0;
-    const pp = parseFloat(document.getElementById('itemPurchase').value) || 0;
-    fd.append('paid_amount', paidVal !== '' ? paidVal : (qty*pp));
-  }
+  fd.append('supplier_id', supplierId);
   let url = `${API}?module=${MODULE}&action=add`;
   if(id){ fd.append('id',id); url=`${API}?module=${MODULE}&action=update`; }
   const res = await fetch(url,{method:'POST',body:fd});
