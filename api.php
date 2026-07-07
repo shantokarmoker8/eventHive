@@ -21,7 +21,6 @@ function addPayment($conn, $type, $amount, $party, $note, $refType, $refId, $dat
     $stmt->bind_param("sdsssiss", $type, $amount, $party, $note, $refType, $refId, $date, $createdBy);
     $stmt->execute();
 }
-
 function removePayments($conn, $refType, $refId) {
     $stmt = $conn->prepare("DELETE FROM payments WHERE ref_type=? AND ref_id=?");
     $stmt->bind_param("si", $refType, $refId);
@@ -67,10 +66,11 @@ if ($module === 'category') {
 
 /* =========================================================
    STOCK MODULES: accessories, parts, mobile
-   (Add = creates purchase_record + payment for paid portion, due goes to supplier)
+   Supplier is REQUIRED on add. No payment input — full amount goes to supplier due.
    ========================================================= */
 if (isset($stockTables[$module])) {
     $table = $stockTables[$module];
+    $permPrefix = $module; // accessories_edit, parts_edit, mobile_edit ...
 
     if ($action === 'list') {
         $extraCol = $module === 'mobile' ? '' : ', c.name AS category_name';
@@ -84,16 +84,17 @@ if (isset($stockTables[$module])) {
     }
 
     if ($action === 'add') {
-        requireRole(['admin', 'cashier']);
+        requirePermission($permPrefix . '_edit');
         $qty = (int)($_POST['quantity'] ?? 0);
         $pp = (float)($_POST['purchase_price'] ?? 0);
         $sp = (float)($_POST['sale_price'] ?? 0);
         $rl = (int)($_POST['reorder_level'] ?? 5);
         $supplier_id = (int)($_POST['supplier_id'] ?? 0);
         $category_id = (int)($_POST['category_id'] ?? 0);
-        $paidAmount = (float)($_POST['paid_amount'] ?? 0);
         $itemName = '';
         $newId = 0;
+
+        if ($supplier_id <= 0) respond(["success" => false, "message" => "Supplier is required to add stock"]);
 
         if ($module === 'accessories') {
             $model = $conn->real_escape_string($_POST['model'] ?? '');
@@ -126,28 +127,22 @@ if (isset($stockTables[$module])) {
 
         if ($qty > 0 && $pp > 0) {
             $totalAmount = $qty * $pp;
-            if ($paidAmount > $totalAmount) $paidAmount = $totalAmount;
-            $dueAmount = $totalAmount - $paidAmount;
+            $paidAmount = 0;
+            $dueAmount = $totalAmount;
             $date = date('Y-m-d');
 
             $stmtP = $conn->prepare("INSERT INTO purchase_records (supplier_id, source, item_name, quantity, unit_price, total_amount, paid_amount, due_amount, purchase_date, note, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)");
             $note = 'Stock purchase';
             $stmtP->bind_param("issiddddsss", $supplier_id, $module, $itemName, $qty, $pp, $totalAmount, $paidAmount, $dueAmount, $date, $note, $userName);
             $stmtP->execute();
-            $purchaseRecId = $stmtP->insert_id;
 
-            if ($paidAmount > 0) {
-                addPayment($conn, 'purchase', $paidAmount, '', 'Stock purchase: '.$itemName, 'purchase_record', $purchaseRecId, $date, $userName);
-            }
-            if ($dueAmount > 0 && $supplier_id > 0) {
-                $conn->query("UPDATE suppliers SET due_amount = due_amount + $dueAmount WHERE id=$supplier_id");
-            }
+            $conn->query("UPDATE suppliers SET due_amount = due_amount + $dueAmount WHERE id=$supplier_id");
         }
         respond(["success" => true, "message" => "Item added to stock successfully"]);
     }
 
     if ($action === 'update') {
-        requireRole(['admin', 'cashier']);
+        requirePermission($permPrefix . '_edit');
         $id = (int)($_POST['id'] ?? 0);
         $qty = (int)($_POST['quantity'] ?? 0);
         $pp = (float)($_POST['purchase_price'] ?? 0);
@@ -177,7 +172,7 @@ if (isset($stockTables[$module])) {
     }
 
     if ($action === 'delete') {
-        requireRole(['admin']);
+        requirePermission($permPrefix . '_delete');
         $id = (int)($_POST['id'] ?? 0);
         $stmt = $conn->prepare("DELETE FROM $table WHERE id=?");
         $stmt->bind_param("i", $id);
@@ -186,6 +181,7 @@ if (isset($stockTables[$module])) {
     }
 
     if ($action === 'sell') {
+        requirePermission($permPrefix . '_sell');
         $id = (int)($_POST['id'] ?? 0);
         $sellQty = (int)($_POST['sell_qty'] ?? 0);
         $custName = $conn->real_escape_string($_POST['customer_name'] ?? '');
@@ -250,6 +246,7 @@ if ($module === 'customer') {
         respond(["success" => true, "message" => "Customer added successfully", "id" => $stmt->insert_id]);
     }
     if ($action === 'update') {
+        requirePermission('customers_manage');
         $id = (int)($_POST['id'] ?? 0);
         $name = $conn->real_escape_string($_POST['name'] ?? '');
         $phone = $conn->real_escape_string($_POST['phone'] ?? '');
@@ -261,7 +258,7 @@ if ($module === 'customer') {
         respond(["success" => true, "message" => "Customer updated successfully"]);
     }
     if ($action === 'delete') {
-        requireRole(['admin']);
+        requirePermission('customers_manage');
         $id = (int)($_POST['id'] ?? 0);
         $stmt = $conn->prepare("DELETE FROM customers WHERE id=?");
         $stmt->bind_param("i", $id);
@@ -271,7 +268,7 @@ if ($module === 'customer') {
 }
 
 /* =========================================================
-   SUPPLIERS (with due payment)
+   SUPPLIERS
    ========================================================= */
 if ($module === 'supplier') {
     if ($action === 'list') {
@@ -290,7 +287,7 @@ if ($module === 'supplier') {
         respond(["success" => true, "message" => "Supplier added successfully", "id" => $stmt->insert_id]);
     }
     if ($action === 'update') {
-        requireRole(['admin']);
+        requirePermission('suppliers_manage');
         $id = (int)($_POST['id'] ?? 0);
         $name = $conn->real_escape_string($_POST['name'] ?? '');
         $phone = $conn->real_escape_string($_POST['phone'] ?? '');
@@ -301,7 +298,7 @@ if ($module === 'supplier') {
         respond(["success" => true, "message" => "Supplier updated successfully"]);
     }
     if ($action === 'delete') {
-        requireRole(['admin']);
+        requirePermission('suppliers_manage');
         $id = (int)($_POST['id'] ?? 0);
         $stmt = $conn->prepare("DELETE FROM suppliers WHERE id=?");
         $stmt->bind_param("i", $id);
@@ -309,7 +306,7 @@ if ($module === 'supplier') {
         respond(["success" => true, "message" => "Supplier deleted successfully"]);
     }
     if ($action === 'paydue') {
-        requireRole(['admin']);
+        requirePermission('suppliers_manage');
         $id = (int)($_POST['id'] ?? 0);
         $payAmount = (float)($_POST['amount'] ?? 0);
         $res = $conn->query("SELECT * FROM suppliers WHERE id=$id");
@@ -321,7 +318,68 @@ if ($module === 'supplier') {
         $conn->query("UPDATE suppliers SET due_amount = due_amount - $payAmount WHERE id=$id");
         $date = date('Y-m-d');
         addPayment($conn, 'purchase', $payAmount, $supplier['name'], 'Due payment to supplier', 'supplier_due', $id, $date, $userName);
+
+        // Reflect the payment against oldest unpaid purchase records for this supplier
+        $remaining = $payAmount;
+        $prs = $conn->query("SELECT id, due_amount FROM purchase_records WHERE supplier_id=$id AND due_amount > 0 ORDER BY id ASC");
+        while (($pr = $prs->fetch_assoc()) && $remaining > 0) {
+            $apply = min($remaining, (float)$pr['due_amount']);
+            $conn->query("UPDATE purchase_records SET paid_amount = paid_amount + $apply, due_amount = due_amount - $apply WHERE id=" . $pr['id']);
+            $remaining -= $apply;
+        }
         respond(["success" => true, "message" => "Payment recorded successfully"]);
+    }
+}
+
+/* =========================================================
+   PURCHASE RECORDS (view / edit / delete)
+   ========================================================= */
+if ($module === 'purchase') {
+    if ($action === 'list') {
+        $res = $conn->query("SELECT p.*, s.name AS supplier_name FROM purchase_records p LEFT JOIN suppliers s ON p.supplier_id=s.id ORDER BY p.purchase_date DESC, p.id DESC");
+        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
+        respond(["success" => true, "data" => $rows]);
+    }
+    if ($action === 'update') {
+        requirePermission('purchase_edit');
+        $id = (int)($_POST['id'] ?? 0);
+        $qty = (int)($_POST['quantity'] ?? 0);
+        $unitPrice = (float)($_POST['unit_price'] ?? 0);
+        $date = $conn->real_escape_string($_POST['purchase_date'] ?? date('Y-m-d'));
+        $note = $conn->real_escape_string($_POST['note'] ?? '');
+
+        $res = $conn->query("SELECT * FROM purchase_records WHERE id=$id");
+        $old = $res->fetch_assoc();
+        if (!$old) respond(["success" => false, "message" => "Purchase record not found"]);
+
+        $newTotal = $qty * $unitPrice;
+        $paidAmount = (float)$old['paid_amount'];
+        if ($paidAmount > $newTotal) $paidAmount = $newTotal;
+        $newDue = $newTotal - $paidAmount;
+        $oldDue = (float)$old['due_amount'];
+        $diff = $newDue - $oldDue;
+
+        if ($old['supplier_id'] > 0 && $diff != 0) {
+            $conn->query("UPDATE suppliers SET due_amount = due_amount + ($diff) WHERE id=" . $old['supplier_id']);
+        }
+
+        $stmt = $conn->prepare("UPDATE purchase_records SET quantity=?, unit_price=?, total_amount=?, due_amount=?, purchase_date=?, note=? WHERE id=?");
+        $stmt->bind_param("iddssi", $qty, $unitPrice, $newTotal, $newDue, $date, $note, $id);
+        $stmt->execute();
+        respond(["success" => true, "message" => "Purchase record updated successfully"]);
+    }
+    if ($action === 'delete') {
+        requirePermission('purchase_delete');
+        $id = (int)($_POST['id'] ?? 0);
+        $res = $conn->query("SELECT * FROM purchase_records WHERE id=$id");
+        $rec = $res->fetch_assoc();
+        if ($rec && $rec['supplier_id'] > 0 && $rec['due_amount'] > 0) {
+            $conn->query("UPDATE suppliers SET due_amount = due_amount - " . $rec['due_amount'] . " WHERE id=" . $rec['supplier_id']);
+        }
+        $stmt = $conn->prepare("DELETE FROM purchase_records WHERE id=?");
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        respond(["success" => true, "message" => "Purchase record deleted successfully"]);
     }
 }
 
@@ -338,7 +396,6 @@ if ($module === 'technician') {
 
 /* =========================================================
    SERVICE JOBS
-   (Create job = no payment yet. Pay action records payment.)
    ========================================================= */
 if ($module === 'job') {
     if ($action === 'list') {
@@ -355,6 +412,7 @@ if ($module === 'job') {
 
     if ($action === 'add' || $action === 'update') {
         $isUpdate = ($action === 'update');
+        requirePermission($isUpdate ? 'jobs_edit' : 'jobs_edit');
         $id = $isUpdate ? (int)($_POST['id'] ?? 0) : 0;
         $device = $conn->real_escape_string($_POST['device_model'] ?? '');
         $imei = $conn->real_escape_string($_POST['imei'] ?? '');
@@ -451,6 +509,7 @@ if ($module === 'job') {
     }
 
     if ($action === 'pay') {
+        requirePermission('jobs_edit');
         $id = (int)($_POST['id'] ?? 0);
         $payAmount = (float)($_POST['amount'] ?? 0);
         $res = $conn->query("SELECT j.*, c.name AS customer_name FROM jobs j JOIN customers c ON j.customer_id=c.id WHERE j.id=$id");
@@ -468,7 +527,7 @@ if ($module === 'job') {
     }
 
     if ($action === 'delete') {
-        requireRole(['admin']);
+        requirePermission('jobs_delete');
         $id = (int)($_POST['id'] ?? 0);
         $res = $conn->query("SELECT parts_used FROM jobs WHERE id=$id");
         $row = $res->fetch_assoc();
@@ -491,7 +550,7 @@ if ($module === 'job') {
 }
 
 /* =========================================================
-   SALES (view sale_records, print, return, pay due)
+   SALES
    ========================================================= */
 if ($module === 'sale') {
     if ($action === 'list') {
@@ -509,6 +568,7 @@ if ($module === 'sale') {
         respond(["success" => true, "data" => $txn, "settings" => $settings]);
     }
     if ($action === 'pay') {
+        requirePermission('sales_edit');
         $id = (int)($_POST['id'] ?? 0);
         $payAmount = (float)($_POST['amount'] ?? 0);
         $res = $conn->query("SELECT * FROM sale_records WHERE id=$id");
@@ -525,7 +585,7 @@ if ($module === 'sale') {
         respond(["success" => true, "message" => "Payment recorded successfully"]);
     }
     if ($action === 'delete') {
-        requireRole(['admin']);
+        requirePermission('sales_delete');
         $id = (int)($_POST['id'] ?? 0);
         removePayments($conn, 'sale_record', $id);
         $stmt = $conn->prepare("DELETE FROM sale_records WHERE id=?");
@@ -534,6 +594,7 @@ if ($module === 'sale') {
         respond(["success" => true, "message" => "Sale record deleted"]);
     }
     if ($action === 'return') {
+        requirePermission('sales_edit');
         $txnId = (int)($_POST['txn_id'] ?? 0);
         $res = $conn->query("SELECT * FROM sale_records WHERE id=$txnId");
         $txn = $res->fetch_assoc();
@@ -554,18 +615,7 @@ if ($module === 'sale') {
 }
 
 /* =========================================================
-   PURCHASES (view purchase_records for reports)
-   ========================================================= */
-if ($module === 'purchase') {
-    if ($action === 'list') {
-        $res = $conn->query("SELECT p.*, s.name AS supplier_name FROM purchase_records p LEFT JOIN suppliers s ON p.supplier_id=s.id ORDER BY p.purchase_date DESC, p.id DESC");
-        $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
-        respond(["success" => true, "data" => $rows]);
-    }
-}
-
-/* =========================================================
-   EXPENSES (direct payment, editable)
+   EXPENSES
    ========================================================= */
 if ($module === 'expense') {
     if ($action === 'list') {
@@ -574,6 +624,7 @@ if ($module === 'expense') {
         respond(["success" => true, "data" => $rows]);
     }
     if ($action === 'add') {
+        requirePermission('expenses_edit');
         $name = $conn->real_escape_string($_POST['item_name'] ?? '');
         $amount = (float)($_POST['amount'] ?? 0);
         $note = $conn->real_escape_string($_POST['note'] ?? '');
@@ -585,6 +636,7 @@ if ($module === 'expense') {
         respond(["success" => true, "message" => "Expense recorded successfully"]);
     }
     if ($action === 'update') {
+        requirePermission('expenses_edit');
         $id = (int)($_POST['id'] ?? 0);
         $name = $conn->real_escape_string($_POST['item_name'] ?? '');
         $amount = (float)($_POST['amount'] ?? 0);
@@ -597,7 +649,7 @@ if ($module === 'expense') {
         respond(["success" => true, "message" => "Expense updated successfully"]);
     }
     if ($action === 'delete') {
-        requireRole(['admin']);
+        requirePermission('expenses_delete');
         $id = (int)($_POST['id'] ?? 0);
         $stmt = $conn->prepare("DELETE FROM payments WHERE id=? AND type='expense'");
         $stmt->bind_param("i", $id);
@@ -630,12 +682,12 @@ if ($module === 'settings') {
 }
 
 /* =========================================================
-   STAFF / USERS
+   STAFF / USERS (with permissions)
    ========================================================= */
 if ($module === 'user') {
     requireRole(['admin']);
     if ($action === 'list') {
-        $res = $conn->query("SELECT id, username, full_name, role FROM users ORDER BY id DESC");
+        $res = $conn->query("SELECT id, username, full_name, role, permissions FROM users ORDER BY id DESC");
         $rows = []; while ($r = $res->fetch_assoc()) $rows[] = $r;
         respond(["success" => true, "data" => $rows]);
     }
@@ -644,9 +696,12 @@ if ($module === 'user') {
         $password = $conn->real_escape_string($_POST['password'] ?? '');
         $fullname = $conn->real_escape_string($_POST['full_name'] ?? '');
         $role = $conn->real_escape_string($_POST['role'] ?? 'cashier');
+        $permsInput = json_decode($_POST['permissions'] ?? '[]', true);
+        if (!is_array($permsInput)) $permsInput = [];
+        $permsJson = $conn->real_escape_string(json_encode($permsInput));
         if ($username === '' || $password === '') respond(["success" => false, "message" => "Username and password are required"]);
-        $stmt = $conn->prepare("INSERT INTO users (username,password,full_name,role) VALUES (?,?,?,?)");
-        $stmt->bind_param("ssss", $username, $password, $fullname, $role);
+        $stmt = $conn->prepare("INSERT INTO users (username,password,full_name,role,permissions) VALUES (?,?,?,?,?)");
+        $stmt->bind_param("sssss", $username, $password, $fullname, $role, $permsJson);
         if (!$stmt->execute()) respond(["success" => false, "message" => "Username already exists"]);
         respond(["success" => true, "message" => "Staff account created"]);
     }
@@ -654,8 +709,11 @@ if ($module === 'user') {
         $id = (int)($_POST['id'] ?? 0);
         $fullname = $conn->real_escape_string($_POST['full_name'] ?? '');
         $role = $conn->real_escape_string($_POST['role'] ?? 'cashier');
-        $stmt = $conn->prepare("UPDATE users SET full_name=?, role=? WHERE id=?");
-        $stmt->bind_param("ssi", $fullname, $role, $id);
+        $permsInput = json_decode($_POST['permissions'] ?? '[]', true);
+        if (!is_array($permsInput)) $permsInput = [];
+        $permsJson = json_encode($permsInput);
+        $stmt = $conn->prepare("UPDATE users SET full_name=?, role=?, permissions=? WHERE id=?");
+        $stmt->bind_param("sssi", $fullname, $role, $permsJson, $id);
         $stmt->execute();
         if (!empty($_POST['password'])) {
             $password = $conn->real_escape_string($_POST['password']);
@@ -702,12 +760,33 @@ if ($module === 'dashboard') {
         $dueFromJobs = (float)$customerDueJobs->fetch_assoc()['t'];
         $totalCustomerDue = $dueFromSales + $dueFromJobs;
 
+        // Total product profit (sum across all sale_records)
+        $prof = $conn->query("SELECT source, item_name, quantity, total_amount FROM sale_records");
+        $totalProfit = 0;
+        while ($r = $prof->fetch_assoc()) {
+            $unitCost = 0;
+            $name = $r['item_name']; $source = $r['source']; $qty = (int)$r['quantity'];
+            if ($source === 'accessories') {
+                $cr = $conn->query("SELECT purchase_price FROM accessories_stock WHERE model='" . $conn->real_escape_string($name) . "' LIMIT 1");
+                if ($crow = $cr->fetch_assoc()) $unitCost = (float)$crow['purchase_price'];
+            } elseif ($source === 'parts') {
+                $cr = $conn->query("SELECT purchase_price FROM parts_stock WHERE model='" . $conn->real_escape_string($name) . "' LIMIT 1");
+                if ($crow = $cr->fetch_assoc()) $unitCost = (float)$crow['purchase_price'];
+            } elseif ($source === 'mobile') {
+                $cr = $conn->query("SELECT purchase_price FROM mobile_stock WHERE CONCAT(brand,' ',model)='" . $conn->real_escape_string($name) . "' LIMIT 1");
+                if ($crow = $cr->fetch_assoc()) $unitCost = (float)$crow['purchase_price'];
+            }
+            $totalProfit += ((float)$r['total_amount']) - ($unitCost * $qty);
+        }
+        $totalIncome = $totalProfit - $totalCustomerDue;
+
         respond([
             "success" => true,
             "totalPurchase" => $totalPurchase,
             "totalSale" => $totalSale,
             "totalExpense" => $totalExpense,
             "profit" => $profit,
+            "totalIncome" => $totalIncome,
             "jobStats" => $jobs,
             "totalSupplierDue" => $totalSupplierDue,
             "totalCustomerDue" => $totalCustomerDue
