@@ -1,5 +1,8 @@
 <?php
-session_start();
+require_once __DIR__ . '/config/config.php';
+
+$_SESSION = [];
+session_unset();
 session_destroy();
-header("Location: login.php");
-exit;
+
+redirect(BASE_URL . 'login/index.php');
