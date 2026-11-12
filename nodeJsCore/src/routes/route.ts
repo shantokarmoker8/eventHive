@@ -1,4 +1,5 @@
 import { IncomingMessage, Server, ServerResponse } from "http";
+import productController from "../controllers/product.controller";
 
 const routeHandler = (req: IncomingMessage, res: ServerResponse) => {
   const url = req.url;
@@ -10,8 +11,7 @@ const routeHandler = (req: IncomingMessage, res: ServerResponse) => {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ message: "this is root router" }));
   } else if (url?.startsWith("/product")) {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ message: "this is product router" }));
+    productController(req, res);
   } else {
     // console.log("not define");
     res.writeHead(200, { "Content-Type": "application/json" });
