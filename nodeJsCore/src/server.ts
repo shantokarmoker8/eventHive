@@ -9,9 +9,14 @@ const server: Server = createServer(
     const method = req.method;
 
     if (url === "/" && method === "GET") {
-      console.log("this is root route");
+      // console.log("this is root route");
+
+      res.writeHead(200, { "Content-Type": "text/plain" });
+      res.end("the is root route!!");
     } else {
-      console.log("not define");
+      // console.log("not define");
+      res.writeHead(200, { "Content-Type": "text/plain" });
+      res.end("the is root route!!");
     }
   },
 );
