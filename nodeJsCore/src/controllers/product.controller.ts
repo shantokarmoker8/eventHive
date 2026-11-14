@@ -46,6 +46,14 @@ const productController = (req: IncomingMessage, res: ServerResponse) => {
         data: product,
       }),
     );
+  } else if (method === "POST" && url === "/products") {
+    res.writeHead(201, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        message: "this is products created success",
+        //  data: product,
+      }),
+    );
   }
 };
 
