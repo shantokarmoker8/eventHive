@@ -35,6 +35,16 @@ const productController = (req: IncomingMessage, res: ServerResponse) => {
         data: products,
       }),
     );
+  } else if (method === "GET" && id !== null) {
+    const products = productService();
+
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        message: "this is products retrived success",
+        data: products,
+      }),
+    );
   }
 };
 
