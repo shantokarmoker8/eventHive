@@ -1,22 +1,32 @@
 import type { IncomingMessage, ServerResponse } from "http";
+import { productService } from "../service/product.service";
 
 const productController = (req: IncomingMessage, res: ServerResponse) => {
   const url = req.url;
   const method = req.method;
+  //  console.log(url);  -> /product/1 []
+  const urlPrams = url?.split("/");
+  // console.log(urlPrams);
+  const id = urlPrams && urlPrams[1] === "product" ? Number(urlPrams[2]) : null;
+  console.log(id);
+
+  //*========== Get All Product==============
 
   if (url === "/product" && method === "GET") {
-    const products = [
-      {
-        id: 1,
-        name: "product-1",
-        price: 20,
-      },
-      {
-        id: 2,
-        name: "product-2",
-        price: 30,
-      },
-    ];
+    // const products = [
+    //   {
+    //     id: 1,
+    //     name: "product-1",
+    //     price: 20,
+    //   },
+    //   {
+    //     id: 2,
+    //     name: "product-2",
+    //     price: 30,
+    //   },
+    // ];
+
+    const products = productService();
 
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(
