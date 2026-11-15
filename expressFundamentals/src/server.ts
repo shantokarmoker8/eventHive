@@ -8,6 +8,7 @@ const port = 5000;
 //?===============[MIDDLE WARE]=============
 app.use(express.json());
 app.use(express.text());
+app.use(express.urlencoded({ extended: true }));
 //?===============[GET]=============
 
 app.get("/", (req: Request, res: Response) => {
