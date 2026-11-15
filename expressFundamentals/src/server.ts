@@ -1,14 +1,29 @@
-import express from "express";
-const app = express();
+import express, {
+  type Application,
+  type Request,
+  type Response,
+} from "express";
+const app: Application = express();
 const port = 5000;
+//?===============[MIDDLE WARE]=============
+app.use(express.json());
+app.use(express.text());
+//?===============[GET]=============
 
-app.get("/", (req, res) => {
+app.get("/", (req: Request, res: Response) => {
   // res.send("this root route");
+  console.log(req);
   res.status(200).json({
     success: true,
     message: "this is root route",
     author: "mak",
   });
+});
+
+//?===============[POST]=============
+
+app.post("/", async (req: Request, res: Response) => {
+  console.log(req.body);
 });
 
 app.listen(port, () => {
