@@ -1,8 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "http";
 import { productService } from "../service/product.service";
 import type { IProduct } from "../types/product";
+import { bodyParser } from "../utils/parseBody";
 
-const productController = (req: IncomingMessage, res: ServerResponse) => {
+const productController = async (req: IncomingMessage, res: ServerResponse) => {
   const url = req.url;
   const method = req.method;
   //  console.log(url);  -> /product/1 []
@@ -47,6 +48,8 @@ const productController = (req: IncomingMessage, res: ServerResponse) => {
       }),
     );
   } else if (method === "POST" && url === "/products") {
+    const body = await bodyParser(req);
+    console.log(body);
     res.writeHead(201, { "Content-Type": "application/json" });
     res.end(
       JSON.stringify({
