@@ -1,9 +1,13 @@
-import express from "express";
+import express, {
+  type Application,
+  type Request,
+  type Response,
+} from "express";
 
-const app = express();
+const app: Application = express();
 const port = 5000;
 
-app.get("/", (req, res) => {
+app.get("/", (req: Request, res: Response) => {
   // res.send("this is root route");
 
   res.status(200).json({
