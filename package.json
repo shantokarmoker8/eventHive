@@ -2,8 +2,9 @@
   "name": "learnnodejs",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "server.ts",
   "scripts": {
+    "dev": "tsx watch ./src/server.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -13,8 +14,16 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
+  "type": "module",
   "bugs": {
     "url": "https://github.com/shantokarmoker8/learnNodeJs/issues"
   },
-  "homepage": "https://github.com/shantokarmoker8/learnNodeJs#readme"
+  "homepage": "https://github.com/shantokarmoker8/learnNodeJs#readme",
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "tsx": "^4.23.15"
+  }
 }
