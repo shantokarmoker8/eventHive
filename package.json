@@ -20,10 +20,12 @@
   },
   "homepage": "https://github.com/shantokarmoker8/learnNodeJs#readme",
   "devDependencies": {
+    "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "express": "^5.3.0",
     "tsx": "^4.23.15"
   }
 }
