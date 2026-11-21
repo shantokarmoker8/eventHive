@@ -1,13 +1,19 @@
 //? ============= IMPORT =============
 
-import express from "express";
+import express, { type Request, type Response } from "express";
 const app = express();
 const port = 5000;
 
 //* ============= GET =============
 
-app.get("/", (req, res) => {
-  res.send("hello world");
+app.get("/", (req: Request, res: Response) => {
+  // res.send("hello world");
+
+  res.status(200).json({
+    success: true,
+    message: "this is root route",
+    author: "mak",
+  });
 });
 
 //? ============= LISTEN =============
