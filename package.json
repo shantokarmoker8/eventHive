@@ -13,8 +13,12 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
+  "type": "module",
   "bugs": {
     "url": "https://github.com/shantokarmoker8/learnNodeJs/issues"
   },
-  "homepage": "https://github.com/shantokarmoker8/learnNodeJs#readme"
+  "homepage": "https://github.com/shantokarmoker8/learnNodeJs#readme",
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
 }
