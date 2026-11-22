@@ -115,6 +115,13 @@ app.get("/api/v1/users/:id", async (req: Request, res: Response) => {
       `,
       [id],
     );
+    if (result.rowCount === 0) {
+      res.status(404).json({
+        success: false,
+        message: "user not found",
+        // data: result.rows[0],
+      });
+    }
     res.status(200).json({
       success: true,
       message: "user retrived successfully",
@@ -146,7 +153,13 @@ app.put("/api/v1/users/:id", async (req: Request, res: Response) => {
       `,
       [name ?? null, password ?? null, age ?? null, is_Active ?? null, id],
     );
-
+    if (result.rowCount === 0) {
+      res.status(404).json({
+        success: false,
+        message: "user not found",
+        // data: result.rows[0],
+      });
+    }
     res.status(200).json({
       success: true,
       message: "user updated successfully",
@@ -171,7 +184,13 @@ app.delete("/api/v1/users/:id", async (req: Request, res: Response) => {
       `,
       [id],
     );
-
+    if (result.rowCount === 0) {
+      res.status(404).json({
+        success: false,
+        message: "user not found",
+        // data: result.rows[0],
+      });
+    }
     res.status(200).json({
       success: true,
       message: "user delete successfully",
