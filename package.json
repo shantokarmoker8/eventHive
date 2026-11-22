@@ -1,0 +1,24 @@
+{
+  "name": "learnnodejs",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shantokarmoker8/learnNodeJs.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/shantokarmoker8/learnNodeJs/issues"
+  },
+  "homepage": "https://github.com/shantokarmoker8/learnNodeJs#readme",
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
