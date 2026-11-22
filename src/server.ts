@@ -3,6 +3,7 @@ import dns from "node:dns";
 dns.setDefaultResultOrder("ipv4first");
 
 import express, {
+  response,
   type Application,
   type Request,
   type Response,
@@ -69,12 +70,35 @@ app.post("/api/v1/users", async (req: Request, res: Response) => {
     `,
       [name, email, password, age],
     );
-    console.log(result);
+    // console.log(result);
     res.status(201).json({
       success: true,
       message: "USER CREATED",
       data: result.rows[0],
     });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error?.message,
+      error: error,
+    });
+  }
+});
+
+app.get("/api/v1/users", async (req: Request, res: Response) => {
+  try {
+    const result = await pool.query(`
+      SELECT * FROM users
+
+
+      `);
+
+    res.status(200).json({
+      success: true,
+      message: "user retrived successfully",
+      data: result.rows,
+    });
+    // console.log(result);
   } catch (error: any) {
     res.status(500).json({
       success: false,
