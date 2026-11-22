@@ -21,7 +21,15 @@ app.get("/", (req: Request, res: Response) => {
 });
 
 app.post("/", async (req: Request, res: Response) => {
-  console.log(req.body);
+  // console.log(req.body);
+
+  const { name, age, password } = req.body;
+  console.log(password);
+  res.status(200).json({
+    success: true,
+    message: "this is test api",
+    data: { name, age },
+  });
 });
 
 app.listen(port, () => {
