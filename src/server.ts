@@ -1,7 +1,3 @@
-import dns from "node:dns";
-
-dns.setDefaultResultOrder("ipv4first");
-
 import express, {
   response,
   type Application,
@@ -99,6 +95,32 @@ app.get("/api/v1/users", async (req: Request, res: Response) => {
       data: result.rows,
     });
     // console.log(result);
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error?.message,
+      error: error,
+    });
+  }
+});
+
+app.get("/api/v1/users/:id", async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(
+      `
+      
+      SELECT * FROM users WHERE id = $1
+
+
+      `,
+      [id],
+    );
+    res.status(200).json({
+      success: true,
+      message: "user retrived successfully",
+      data: result.rows[0],
+    });
   } catch (error: any) {
     res.status(500).json({
       success: false,
