@@ -1,20 +1,12 @@
 import type { Request, Response } from "express";
 import { pool } from "../../db/index";
+import { userService } from "./user.service";
 
 const createUser = async (req: Request, res: Response) => {
   // console.log(req.body);
 
-  const { name, email, password, age } = req.body;
   try {
-    // console.log(password);
-
-    const result = await pool.query(
-      `
-    INSERT INTO users(name, email, password, age) VALUES ($1, $2,$3,$4) RETURNING *
-    
-    `,
-      [name, email, password, age],
-    );
+    const result = await userService.createUserIntoDB(req.body);
     // console.log(result);
     res.status(201).json({
       success: true,
