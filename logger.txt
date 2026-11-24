@@ -1,0 +1,4 @@
+Method: GET | URL : /api/v1/users | Time : 1795523143416
+Method: GET | URL : / | Time : 1795523241164
+
+Method: GET | URL : / | Time : 1795523259341
