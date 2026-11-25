@@ -1,12 +1,9 @@
-import express from "express";
+import express, { Application, Request, Response } from "express";
 
-const app = express();
-const port = process.env.PORT || 8000;
+const app: Application = express();
 
-app.get("/", (req, res) => {
+app.get("/", (req: Request, res: Response) => {
   res.send("Hello World!");
 });
 
-app.listen(port, () => {
-  console.log(`http://localhost:${port}`);
-});
+export default app;
