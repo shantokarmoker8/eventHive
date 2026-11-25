@@ -1,4 +1,3 @@
-import bcrypt from "bcryptjs";
 import { NextFunction, Request, RequestHandler, Response } from "express";
 import { passwordHelpers } from "../../utils/passwordHelpers";
 import { pool } from "../../config/db";
@@ -15,7 +14,7 @@ const register: RequestHandler = async (
 
     const result = await pool.query(
       `INSERT INTO users(name, email, password, role)
-    VALUES($1, $2,$3,$4)
+    VALUES($1, $2,$3,$4) RETURNING id, name, email, role
     
     `,
       [name, email, password, role],
@@ -23,7 +22,7 @@ const register: RequestHandler = async (
 
     res.send({
       message: "user register successfully",
-      data: result,
+      data: result.rows[0],
     });
   } catch (error: unknown) {
     res.send({
