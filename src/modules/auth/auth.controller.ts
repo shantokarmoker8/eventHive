@@ -1,6 +1,6 @@
 import { NextFunction, Request, RequestHandler, Response } from "express";
-import { passwordHelpers } from "../../utils/passwordHelpers";
-import { pool } from "../../config/db";
+
+import { authService } from "./auth.service";
 
 const register: RequestHandler = async (
   req: Request,
@@ -8,21 +8,31 @@ const register: RequestHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { name, email, password, role } = req.body;
-
-    const hashedPassword = passwordHelpers.hashPassword(password);
-
-    const result = await pool.query(
-      `INSERT INTO users(name, email, password, role)
-    VALUES($1, $2,$3,$4) RETURNING id, name, email, role
-    
-    `,
-      [name, email, password, role],
-    );
+    const result = await authService.register(req.body);
 
     res.send({
       message: "user register successfully",
-      data: result.rows[0],
+      data: result,
+    });
+  } catch (error: unknown) {
+    res.send({
+      message: error instanceof Error ? error.message : "something with wrong",
+      data: error,
+    });
+  }
+};
+
+const login: RequestHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { email, password } = req.body;
+    const { user, token } = await authService.login(email, password);
+    res.send({
+      message: "user login successfully",
+      data: { user, token },
     });
   } catch (error: unknown) {
     res.send({
@@ -34,4 +44,5 @@ const register: RequestHandler = async (
 
 export const authController = {
   register,
+  login,
 };
