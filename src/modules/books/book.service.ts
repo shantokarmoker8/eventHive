@@ -30,7 +30,36 @@ const getBooks = async (search: string) => {
   return result.rows;
 };
 
+const updateBook = async (id: number, payload: Partial<IBook>) => {
+  const { title, description, athor, isbn, total_copies, available_copis } =
+    payload;
+
+  const result = await pool.query(
+    `
+      
+    UPDATE books SET
+    title = COALESCE($1, title),
+    description = COALESCE($2, description),
+    athor = COALESCE($3, athor),
+    isbn = COALESCE($4,isbn ),
+    total_copies = COALESCE($5,total_copis ),
+    available_copies = COALESCE($6,available_copies )
+    WHERE id = $6 RETURNING *
+    `,
+    [
+      title ?? null,
+      description ?? null,
+      athor ?? null,
+      isbn ?? null,
+      total_copies ?? null,
+      available_copis ?? null,
+    ],
+  );
+  return result.rows[s0];
+};
+
 export const bookService = {
   createBook,
   getBooks,
+  updateBook,
 };
