@@ -32,8 +32,25 @@ const getBooks: RequestHandler = async (req: Request, res: Response) => {
     });
   }
 };
+const updateBook: RequestHandler = async (req: Request, res: Response) => {
+  try {
+    const id = req.params.id;
+    const result = await bookService.updateBook(id as string, req.body);
+
+    res.send({
+      message: "Book update successfully",
+      data: result,
+    });
+  } catch (error) {
+    res.send({
+      message: error instanceof Error ? error.message : "something with wrong",
+      data: error,
+    });
+  }
+};
 
 export const bookController = {
   createBook,
   getBooks,
+  updateBook,
 };
