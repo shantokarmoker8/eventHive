@@ -1,9 +1,9 @@
-import { Request, Response } from "express";
+import { Request, RequestHandler, Response } from "express";
 import { bookService } from "./book.service";
 
-const createBook = async (req: Request, res: Response) => {
+const createBook: RequestHandler = async (req: Request, res: Response) => {
   try {
-    const result = bookService.createBook(req.body);
+    const result = await bookService.createBook(req.body);
 
     res.send({
       message: "Book created successfully",
@@ -17,6 +17,23 @@ const createBook = async (req: Request, res: Response) => {
   }
 };
 
+const getBooks: RequestHandler = async (req: Request, res: Response) => {
+  try {
+    const result = await bookService.getBooks(req.query.search as string);
+
+    res.send({
+      message: "Book retrived successfully",
+      data: result,
+    });
+  } catch (error) {
+    res.send({
+      message: error instanceof Error ? error.message : "something with wrong",
+      data: error,
+    });
+  }
+};
+
 export const bookController = {
   createBook,
+  getBooks,
 };
