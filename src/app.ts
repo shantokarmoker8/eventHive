@@ -1,4 +1,4 @@
-import express, { Application, Request, Response } from "express";
+import express, { Application, NextFunction, Request, Response } from "express";
 import cors from "cors";
 import authRouter from "./modules/auth/auth.routes";
 import bookRouter from "./modules/books/book.route";
@@ -14,5 +14,10 @@ app.get("/", (req: Request, res: Response) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/book", bookRouter);
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const error = new Error(`not found - ${req.originalUrl}`);
+  error.statusCode = 404;
+  next(error);
+});
 app.use(globalErrorHandler);
 export default app;
