@@ -8,7 +8,7 @@ bookRouter.post("/", bookController.createBook);
 bookRouter.get(
   "/",
   authMiddleware.verifyToken,
-  authMiddleware.authrizedRoles("admin", "member"),
+  authMiddleware.authrizedRoles("member"),
   bookController.getBooks,
 );
 bookRouter.patch("/:id", bookController.updateBook);

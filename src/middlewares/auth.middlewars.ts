@@ -23,7 +23,10 @@ const verifyToken: RequestHandler = async (
 const authrizedRoles = (...roles: string[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.user || !roles.includes(req.user.role)) {
-      throw new Error("forbidden: you don't have acces");
+      const error = new Error("forbidden: you don't have acces");
+      error.statusCode = 403;
+
+      throw error;
     }
     next();
   };
