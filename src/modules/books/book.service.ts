@@ -76,4 +76,5 @@ export const bookService = {
   createBook,
   getBooks,
   updateBook,
+  deleteBook,
 };
