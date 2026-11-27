@@ -1,7 +1,11 @@
-import { Request, RequestHandler, Response } from "express";
+import { NextFunction, Request, RequestHandler, Response } from "express";
 import { bookService } from "./book.service";
 
-const createBook: RequestHandler = async (req: Request, res: Response) => {
+const createBook: RequestHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const result = await bookService.createBook(req.body);
 
@@ -9,11 +13,13 @@ const createBook: RequestHandler = async (req: Request, res: Response) => {
       message: "Book created successfully",
       data: result,
     });
-  } catch (error) {
-    res.send({
-      message: error instanceof Error ? error.message : "something with wrong",
-      data: error,
-    });
+  } catch (error: unknown) {
+    // res.send({
+    //   message: error instanceof Error ? error.message : "something with wrong",
+    //   data: error,
+    // });
+
+    next(error);
   }
 };
 

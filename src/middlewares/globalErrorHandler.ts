@@ -9,6 +9,10 @@ const globalErrorHandler = (
   let satusCode = err.statusCode ?? 500;
   let message = err.message || "internal server error";
   let errDetails = err;
+
+  if (err.code === "23505") {
+    message = "please change the isbn number";
+  }
   res.status(satusCode).send({
     message,
     error: errDetails,
