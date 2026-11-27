@@ -16,3 +16,7 @@ const createBook = async (req: Request, res: Response) => {
     });
   }
 };
+
+export const bookController = {
+  createBook,
+};
