@@ -16,7 +16,7 @@ const signup: RequestHandler = async (
       !email?.trim() ||
       !emailRegex.test(email) ||
       !password?.trim() ||
-      (role && !["attendee", "organizer"].includes(role))
+      (role !== undefined && !["attendee", "organizer"].includes(role))
     ) {
       throw new AppError(400, "Validation Error");
     }
@@ -40,9 +40,15 @@ const login: RequestHandler = async (
 ) => {
   try {
     const { email, password } = req.body;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email?.trim() || !emailRegex.test(email) || !password?.trim()) {
+      throw new AppError(400, "Validation Error");
+    }
     const { user, token } = await authService.login(email, password);
-    res.send({
-      message: "user login successfully",
+
+    res.status(200).json({
+      success: true,
+      message: "Login successful",
       data: { user, token },
     });
   } catch (error: unknown) {

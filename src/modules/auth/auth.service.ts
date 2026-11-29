@@ -7,11 +7,7 @@ import { IUser } from "./auth.interface";
 const signup = async (payload: IUser) => {
   const { name, email, password, role = "attendee" } = payload;
   const hashedPassword = await passwordHelpers.hashPassword(password);
-  console.log(
-    "Hashed password:",
-    typeof hashedPassword,
-    hashedPassword?.length,
-  );
+
   try {
     const result = await pool.query(
       `INSERT INTO users(name, email, password, role)
@@ -23,13 +19,13 @@ const signup = async (payload: IUser) => {
 
     return result.rows[0];
   } catch (error) {
-    if (error instanceof Error) {
-      const pgError = error as { code?: string };
-      if (pgError.code === "23505") {
-        throw new AppError(409, "Email already exists");
-      }
-      throw error;
+    const pgError = error as { code?: string };
+
+    if (pgError.code === "23505") {
+      throw new AppError(409, "Email already exists");
     }
+
+    throw error;
   }
 };
 

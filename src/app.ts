@@ -5,7 +5,7 @@ import globalErrorHandler from "./middlewares/globalErrorHandler";
 
 import express, { Application, NextFunction, Request, Response } from "express";
 const app: Application = express();
-app.use(cors({ origin: "http://localhost:8000/" }));
+app.use(cors({ origin: "http://localhost:8000" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

@@ -1,19 +1,23 @@
 import { NextFunction, Request, Response } from "express";
+import AppError from "../utils/appError";
 
 const globalErrorHandler = (
-  err: any,
+  err: unknown,
   req: Request,
   res: Response,
   next: NextFunction,
 ) => {
-  let satusCode = err.statusCode ?? 500;
-  let message = err.message || "internal server error";
-
-  if (err.code === "23505") {
-    satusCode = 409;
-    message = "Email already exists";
+  if (!(err instanceof Error)) {
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+    return;
   }
-  res.status(satusCode).json({
+  let statusCode = err instanceof AppError ? err.statusCode : 500;
+  let message = err instanceof AppError ? err.message : "internal server error";
+
+  res.status(statusCode).json({
     success: false,
     message,
   });
