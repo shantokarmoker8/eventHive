@@ -8,6 +8,7 @@ const signup: RequestHandler = async (
   next: NextFunction,
 ) => {
   try {
+    console.log("Signup body:", req.body);
     const result = await authService.signup(req.body);
 
     res.send({

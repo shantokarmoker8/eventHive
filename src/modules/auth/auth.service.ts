@@ -1,4 +1,5 @@
 import { pool } from "../../config/db";
+import AppError from "../../utils/appError";
 import { jwtHelpers } from "../../utils/jwtHelpers";
 import { passwordHelpers } from "../../utils/passwordHelpers";
 import { IUser } from "./auth.interface";
@@ -6,7 +7,11 @@ import { IUser } from "./auth.interface";
 const signup = async (payload: IUser) => {
   const { name, email, password, role = "attendee" } = payload;
   const hashedPassword = await passwordHelpers.hashPassword(password);
-
+  console.log(
+    "Hashed password:",
+    typeof hashedPassword,
+    hashedPassword?.length,
+  );
   try {
     const result = await pool.query(
       `INSERT INTO users(name, email, password, role)
@@ -21,8 +26,9 @@ const signup = async (payload: IUser) => {
     if (error instanceof Error) {
       const pgError = error as { code?: string };
       if (pgError.code === "23505") {
-        throw new Error("Email already exists");
+        throw new AppError(409, "Email already exists");
       }
+      throw error;
     }
   }
 };
@@ -35,7 +41,7 @@ const login = async (email: string, password: string) => {
 
   const user = isUserExist.rows[0];
   if (!user) {
-    throw new Error("Invalid email or password");
+    throw new AppError(401, "Invalid email or password");
   }
   const isPasswordMatched = await passwordHelpers.compareHash(
     password,
@@ -43,7 +49,7 @@ const login = async (email: string, password: string) => {
   );
 
   if (!isPasswordMatched) {
-    throw new Error("Invalid email or password");
+    throw new AppError(401, "Invalid email or password");
   }
 
   const token = jwtHelpers.genarateToken({
@@ -51,7 +57,15 @@ const login = async (email: string, password: string) => {
     role: user.role,
   });
 
-  return { user, token };
+  return {
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    },
+    token,
+  };
 };
 
 export const authService = {
