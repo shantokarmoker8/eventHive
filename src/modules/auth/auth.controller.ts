@@ -1,6 +1,7 @@
 import { NextFunction, Request, RequestHandler, Response } from "express";
 
 import { authService } from "./auth.service";
+import AppError from "../../utils/appError";
 
 const signup: RequestHandler = async (
   req: Request,
@@ -8,18 +9,27 @@ const signup: RequestHandler = async (
   next: NextFunction,
 ) => {
   try {
-    console.log("Signup body:", req.body);
+    const { name, email, password, role } = req.body;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (
+      !name?.trim() ||
+      !email?.trim() ||
+      !emailRegex.test(email) ||
+      !password?.trim() ||
+      (role && !["attendee", "organizer"].includes(role))
+    ) {
+      throw new AppError(400, "Validation Error");
+    }
+
     const result = await authService.signup(req.body);
 
-    res.send({
-      message: "user signup successfully",
+    res.status(201).json({
+      success: true,
+      message: "User registered successfully",
       data: result,
     });
   } catch (error: unknown) {
-    res.send({
-      message: error instanceof Error ? error.message : "something with wrong",
-      data: error,
-    });
+    next(error);
   }
 };
 
@@ -36,10 +46,7 @@ const login: RequestHandler = async (
       data: { user, token },
     });
   } catch (error: unknown) {
-    res.send({
-      message: error instanceof Error ? error.message : "something with wrong",
-      data: error,
-    });
+    next(error);
   }
 };
 

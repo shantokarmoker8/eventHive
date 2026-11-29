@@ -8,14 +8,14 @@ const globalErrorHandler = (
 ) => {
   let satusCode = err.statusCode ?? 500;
   let message = err.message || "internal server error";
-  let errDetails = err;
 
   if (err.code === "23505") {
-    message = "please change the isbn number";
+    satusCode = 409;
+    message = "Email already exists";
   }
-  res.status(satusCode).send({
+  res.status(satusCode).json({
+    success: false,
     message,
-    error: errDetails,
   });
 };
 
