@@ -2,16 +2,16 @@ import { NextFunction, Request, RequestHandler, Response } from "express";
 
 import { authService } from "./auth.service";
 
-const register: RequestHandler = async (
+const signup: RequestHandler = async (
   req: Request,
   res: Response,
   next: NextFunction,
 ) => {
   try {
-    const result = await authService.register(req.body);
+    const result = await authService.signup(req.body);
 
     res.send({
-      message: "user register successfully",
+      message: "user signup successfully",
       data: result,
     });
   } catch (error: unknown) {
@@ -43,6 +43,6 @@ const login: RequestHandler = async (
 };
 
 export const authController = {
-  register,
+  signup,
   login,
 };

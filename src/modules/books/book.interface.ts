@@ -2,7 +2,7 @@ export interface IBook {
   id: number;
   title: string;
   description: string;
-  author: string;
+  athor: string;
   isbn: string;
   total_copies: number;
   available_copis: number;
