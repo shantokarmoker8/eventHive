@@ -10,5 +10,5 @@ eventRouter.post(
   authMiddleware.authrizedRoles("organizer"),
   eventController.createEvent,
 );
-
+eventRouter.get("/", eventController.getAllEvents);
 export default eventRouter;

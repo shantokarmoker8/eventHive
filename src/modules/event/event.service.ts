@@ -37,6 +37,23 @@ const createEvent = async (payload: IEvent, organizerId: number) => {
   return result.rows[0];
 };
 
+const getAllEvents = async (search?: string) => {
+  const result = await pool.query(
+    `
+    SELECT *
+    FROM events
+    WHERE
+      ($1::TEXT IS NULL OR
+       title ILIKE $1 OR
+       description ILIKE $1)
+    ORDER BY created_at DESC
+  `,
+    [search ? `%${search}%` : null],
+  );
+
+  return result.rows;
+};
 export const eventService = {
   createEvent,
+  getAllEvents,
 };
