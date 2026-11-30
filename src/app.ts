@@ -5,6 +5,7 @@ import globalErrorHandler from "./middlewares/globalErrorHandler";
 
 import express, { Application, NextFunction, Request, Response } from "express";
 import eventRouter from "./modules/event/event.route";
+import bookingRouter from "./modules/booking/booking.route";
 const app: Application = express();
 app.use(cors({ origin: "http://localhost:8000" }));
 app.use(express.json());
@@ -13,7 +14,7 @@ app.use((req, res, next) => {
   console.log("Incoming Request:", req.method, req.originalUrl);
   next();
 });
-
+app.use("/api/v1/bookings", bookingRouter);
 app.get("/test", (req, res) => {
   console.log("Test route hit");
   res.send({ message: "Server is working" });

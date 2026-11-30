@@ -26,6 +26,20 @@ const createTableQuery = `
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CHECK (available_seats >= 0 AND available_seats <= total_seats)
   );
+
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id SERIAL PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  attendee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  seats INTEGER NOT NULL CHECK (seats > 0),
+  total_price NUMERIC(10, 2) NOT NULL CHECK (total_price >= 0),
+  status VARCHAR(20) NOT NULL DEFAULT 'confirmed'
+  CHECK (status IN ('confirmed', 'cancelled')),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 `;
 
 export const initDatabase = async () => {
