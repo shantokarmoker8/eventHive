@@ -142,9 +142,35 @@ const updateEvent = async (
 
   return result.rows[0];
 };
+
+const deleteEvent = async (id: number, organizerId: number) => {
+  const existingEvent = await pool.query(
+    `SELECT total_seats, available_seats, organizer_id
+   FROM events WHERE id = $1`,
+    [id],
+  );
+  if (!existingEvent.rows[0]) {
+    throw new AppError(404, "Event not found");
+  }
+  if (Number(existingEvent.rows[0].organizer_id) !== Number(organizerId)) {
+    throw new AppError(403, "You are not authorized to delete this event");
+  }
+  const result = await pool.query(
+    `
+    DELETE FROM events
+    WHERE id = $1
+    AND organizer_id = $2
+    RETURNING *
+  `,
+    [id, organizerId],
+  );
+
+  return result.rows[0];
+};
 export const eventService = {
   createEvent,
   getAllEvents,
   getSingleEvent,
   updateEvent,
+  deleteEvent,
 };

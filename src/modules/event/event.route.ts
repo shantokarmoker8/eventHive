@@ -19,4 +19,11 @@ eventRouter.patch(
   authMiddleware.authrizedRoles("organizer"),
   eventController.updateEvent,
 );
+
+eventRouter.delete(
+  "/:id",
+  authMiddleware.verifyToken,
+  authMiddleware.authrizedRoles("organizer"),
+  eventController.deleteEvent,
+);
 export default eventRouter;
