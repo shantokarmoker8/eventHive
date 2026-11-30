@@ -7,7 +7,6 @@ const createEvent: RequestHandler = async (
   next: NextFunction,
 ) => {
   try {
-    console.log("User:", req.user);
     const result = await eventService.createEvent(req.body, req.user.id);
 
     res.status(201).send({
@@ -16,7 +15,6 @@ const createEvent: RequestHandler = async (
       data: result,
     });
   } catch (error) {
-    console.error("Create Event Error:", error);
     next(error);
   }
 };

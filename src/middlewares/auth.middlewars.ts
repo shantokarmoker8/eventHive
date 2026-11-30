@@ -8,12 +8,21 @@ const verifyToken: RequestHandler = async (
   next: NextFunction,
 ) => {
   const authHeader = req.headers.authorization;
+
   if (!authHeader) {
     throw new Error("Access Denied");
   }
+
+  const token = authHeader.split(" ")[1];
+
+  if (!token) {
+    throw new Error("Access Denied");
+  }
+
   try {
-    const decoded = jwtHelpers.verifyToken(authHeader);
+    const decoded = jwtHelpers.verifyToken(token);
     req.user = decoded as JwtPayload;
+    console.log("Decoded User:", req.user);
     next();
   } catch {
     throw new Error("invalid or expired token");
