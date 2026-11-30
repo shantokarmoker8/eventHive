@@ -7,6 +7,9 @@ const createEvent: RequestHandler = async (
   next: NextFunction,
 ) => {
   try {
+    if (!req.user) {
+      throw new Error("Unauthorized");
+    }
     const result = await eventService.createEvent(req.body, req.user.id);
 
     res.status(201).send({

@@ -1,6 +1,7 @@
 import { NextFunction, Request, RequestHandler, Response } from "express";
 import { jwtHelpers } from "../utils/jwtHelpers";
 import { JwtPayload } from "jsonwebtoken";
+import AppError from "../utils/appError";
 
 const verifyToken: RequestHandler = async (
   req: Request,
@@ -32,10 +33,7 @@ const verifyToken: RequestHandler = async (
 const authrizedRoles = (...roles: string[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.user || !roles.includes(req.user.role)) {
-      const error = new Error("forbidden: you don't have acces");
-      error.statusCode = 403;
-
-      throw error;
+      throw new AppError(403, "Forbidden: You don't have access");
     }
     next();
   };
