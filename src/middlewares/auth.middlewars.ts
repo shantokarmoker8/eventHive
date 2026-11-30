@@ -11,13 +11,13 @@ const verifyToken: RequestHandler = async (
   const authHeader = req.headers.authorization;
 
   if (!authHeader) {
-    throw new Error("Access Denied");
+    throw new AppError(401, "Unauthorized: Access token is required");
   }
 
   const token = authHeader.split(" ")[1];
 
   if (!token) {
-    throw new Error("Access Denied");
+    throw new AppError(401, "Unauthorized: Invalid access token");
   }
 
   try {
@@ -26,7 +26,7 @@ const verifyToken: RequestHandler = async (
     console.log("Decoded User:", req.user);
     next();
   } catch {
-    throw new Error("invalid or expired token");
+    throw new AppError(401, "Unauthorized: Invalid or expired token");
   }
 };
 
