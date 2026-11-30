@@ -11,4 +11,5 @@ eventRouter.post(
   eventController.createEvent,
 );
 eventRouter.get("/", eventController.getAllEvents);
+eventRouter.get("/:id", eventController.getSingleEvent);
 export default eventRouter;

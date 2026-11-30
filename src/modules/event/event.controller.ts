@@ -1,5 +1,6 @@
 import { NextFunction, Request, RequestHandler, Response } from "express";
 import { eventService } from "./event.service";
+import AppError from "../../utils/appError";
 
 const createEvent: RequestHandler = async (
   req: Request,
@@ -37,7 +38,31 @@ const getAllEvents: RequestHandler = async (req, res, next) => {
     next(error);
   }
 };
+
+const getSingleEvent: RequestHandler = async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new AppError(400, "Invalid event ID");
+    }
+
+    const result = await eventService.getSingleEvent(id);
+
+    if (!result) {
+      throw new AppError(404, "Event not found");
+    }
+    res.status(200).send({
+      success: true,
+      message: "Event retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 export const eventController = {
   createEvent,
   getAllEvents,
+  getSingleEvent,
 };
