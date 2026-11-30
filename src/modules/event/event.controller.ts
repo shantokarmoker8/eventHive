@@ -23,7 +23,11 @@ const createEvent: RequestHandler = async (
   }
 };
 
-const getAllEvents: RequestHandler = async (req, res, next) => {
+const getAllEvents: RequestHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const result = await eventService.getAllEvents(
       req.query.search as string | undefined,
@@ -39,7 +43,11 @@ const getAllEvents: RequestHandler = async (req, res, next) => {
   }
 };
 
-const getSingleEvent: RequestHandler = async (req, res, next) => {
+const getSingleEvent: RequestHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const id = Number(req.params.id);
 
@@ -61,8 +69,33 @@ const getSingleEvent: RequestHandler = async (req, res, next) => {
     next(error);
   }
 };
+
+const updateEvent: RequestHandler = async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new AppError(400, "Invalid event ID");
+    }
+
+    if (!req.user) {
+      throw new AppError(401, "Unauthorized");
+    }
+
+    const result = await eventService.updateEvent(id, req.body, req.user.id);
+
+    res.status(200).send({
+      success: true,
+      message: "Event updated successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 export const eventController = {
   createEvent,
   getAllEvents,
   getSingleEvent,
+  updateEvent,
 };
