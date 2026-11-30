@@ -7,6 +7,7 @@ const globalErrorHandler = (
   res: Response,
   next: NextFunction,
 ) => {
+  console.error("Global Error:", err);
   if (!(err instanceof Error)) {
     res.status(500).json({
       success: false,
