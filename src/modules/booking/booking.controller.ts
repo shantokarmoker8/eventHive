@@ -11,11 +11,12 @@ const createBooking: RequestHandler = async (
     if (!req.user) {
       throw new AppError(401, "Unauthorized");
     }
+
     const result = await bookingService.createBooking(req.body, req.user.id);
 
     res.status(201).send({
       success: true,
-      message: "Booking created successfully",
+      message: "Tickets booked successfully",
       data: result,
     });
   } catch (error) {
@@ -32,10 +33,12 @@ const getMyBookings: RequestHandler = async (
     if (!req.user) {
       throw new AppError(401, "Unauthorized");
     }
+
     const result = await bookingService.getMyBookings(req.user.id);
+
     res.status(200).send({
       success: true,
-      message: "My bookings retrieved successfully",
+      message: "Bookings retrieved successfully",
       data: result,
     });
   } catch (error) {
@@ -54,9 +57,11 @@ const cancelBooking: RequestHandler = async (
     if (!Number.isInteger(bookingId) || bookingId <= 0) {
       throw new AppError(400, "Invalid booking ID");
     }
+
     if (!req.user) {
       throw new AppError(401, "Unauthorized");
     }
+
     const result = await bookingService.cancelBooking(bookingId, req.user.id);
 
     res.status(200).send({

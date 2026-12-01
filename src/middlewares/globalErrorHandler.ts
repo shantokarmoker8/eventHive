@@ -1,23 +1,16 @@
-import { NextFunction, Request, Response } from "express";
+import { ErrorRequestHandler } from "express";
 import AppError from "../utils/appError";
 
-const globalErrorHandler = (
-  err: unknown,
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  console.error("Global Error:", err);
-
-  if (!(err instanceof Error)) {
-    res.status(500).json({
+const globalErrorHandler: ErrorRequestHandler = (err, req, res, next) => {
+  if (err instanceof AppError) {
+    res.status(err.statusCode).json({
       success: false,
-      message: "Internal server error",
+      message: err.message,
     });
     return;
   }
 
-  const pgError = err as Error & { code?: string };
+  const pgError = err as { code?: string };
 
   if (pgError.code === "23514") {
     res.status(400).json({
@@ -35,13 +28,9 @@ const globalErrorHandler = (
     return;
   }
 
-  const statusCode = err instanceof AppError ? err.statusCode : 500;
-  const message =
-    err instanceof AppError ? err.message : "internal server error";
-
-  res.status(statusCode).json({
+  res.status(500).json({
     success: false,
-    message,
+    message: "internal server error",
   });
 };
 

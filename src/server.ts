@@ -5,18 +5,15 @@ import { initDatabase } from "./config/initDB";
 
 const startServer = async () => {
   try {
-    const time = await pool.query(`
-  SELECT current_database(), current_schema(), current_user
-`);
+    await pool.query(`
+      SELECT current_database(), current_schema(), current_user
+    `);
 
-    console.log("Connected DB:", time.rows[0]);
     await initDatabase();
 
-    app.listen(config.port, () => {
-      console.log(`http://localhost:${config.port}`);
-    });
+    app.listen(config.port);
   } catch (error) {
-    console.error(`failed to connect : ${error}`);
+    process.exit(1);
   }
 };
 

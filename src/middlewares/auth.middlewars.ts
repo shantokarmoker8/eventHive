@@ -3,7 +3,7 @@ import { jwtHelpers } from "../utils/jwtHelpers";
 import { JwtPayload } from "jsonwebtoken";
 import AppError from "../utils/appError";
 
-const verifyToken: RequestHandler = async (
+const verifyToken: RequestHandler = (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -11,30 +11,39 @@ const verifyToken: RequestHandler = async (
   const authHeader = req.headers.authorization;
 
   if (!authHeader) {
-    throw new AppError(401, "Unauthorized: Access token is required");
+    return next(new AppError(401, "Unauthorized: Access token is required"));
   }
 
-  const token = authHeader.split(" ")[1];
+  const parts = authHeader.trim().split(/\s+/);
+
+  const token =
+    parts.length === 1
+      ? parts[0]
+      : parts.length === 2 && parts[0]?.toLowerCase() === "bearer"
+        ? parts[1]
+        : null;
 
   if (!token) {
-    throw new AppError(401, "Unauthorized: Invalid access token");
+    return next(new AppError(401, "Unauthorized: Invalid access token"));
   }
 
   try {
     const decoded = jwtHelpers.verifyToken(token);
+
     req.user = decoded as JwtPayload;
-    console.log("Decoded User:", req.user);
+
     next();
   } catch {
-    throw new AppError(401, "Unauthorized: Invalid or expired token");
+    next(new AppError(401, "Unauthorized: Invalid or expired token"));
   }
 };
 
 const authrizedRoles = (...roles: string[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.user || !roles.includes(req.user.role)) {
-      throw new AppError(403, "Forbidden: You don't have access");
+      return next(new AppError(403, "Forbidden: You don't have access"));
     }
+
     next();
   };
 };

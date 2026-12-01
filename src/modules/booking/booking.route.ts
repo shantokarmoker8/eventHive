@@ -7,21 +7,19 @@ const bookingRouter = Router();
 bookingRouter.post(
   "/",
   authMiddleware.verifyToken,
-  authMiddleware.authrizedRoles("attendee"),
+  authMiddleware.authrizedRoles("attendee", "organizer"),
   bookingController.createBooking,
 );
 
 bookingRouter.get(
-  "/my-bookings",
+  "/",
   authMiddleware.verifyToken,
-  authMiddleware.authrizedRoles("attendee"),
   bookingController.getMyBookings,
 );
 
 bookingRouter.patch(
   "/:id/cancel",
   authMiddleware.verifyToken,
-  authMiddleware.authrizedRoles("attendee"),
   bookingController.cancelBooking,
 );
 

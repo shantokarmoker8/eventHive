@@ -9,7 +9,7 @@ const createEvent: RequestHandler = async (
 ) => {
   try {
     if (!req.user) {
-      throw new Error("Unauthorized");
+      throw new AppError(401, "Unauthorized");
     }
     const result = await eventService.createEvent(req.body, req.user.id);
 
