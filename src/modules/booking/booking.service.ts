@@ -3,10 +3,20 @@ import AppError from "../../utils/appError";
 import { IBooking } from "./booking.interface";
 
 const createBooking = async (payload: IBooking, attendeeId: number) => {
+  if (!Number.isInteger(payload.event_id) || payload.event_id <= 0) {
+    throw new AppError(400, "Invalid event ID");
+  }
+
+  if (!Number.isInteger(payload.seats) || payload.seats <= 0) {
+    throw new AppError(400, "Seats must be a positive integer");
+  }
+
+  let transactionStarted = false;
   const client = await pool.connect();
 
   try {
     await client.query("BEGIN");
+    transactionStarted = true;
     const eventResult = await client.query(
       `SELECT * FROM events WHERE id = $1 FOR UPDATE`,
       [payload.event_id],
@@ -37,9 +47,12 @@ const createBooking = async (payload: IBooking, attendeeId: number) => {
       [payload.seats, payload.event_id],
     );
     await client.query("COMMIT");
+    transactionStarted = false;
     return bookingResult.rows[0];
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (transactionStarted) {
+      await client.query("ROLLBACK");
+    }
     throw error;
   } finally {
     client.release();
@@ -64,11 +77,11 @@ const getMyBookings = async (attendeeId: number) => {
 };
 
 const cancelBooking = async (bookingId: number, attendeeId: number) => {
+  let transactionStarted = false;
   const client = await pool.connect();
-
   try {
     await client.query("BEGIN");
-
+    transactionStarted = true;
     const bookingResult = await client.query(
       `SELECT * FROM bookings
        WHERE id = $1 AND attendee_id = $2
@@ -81,7 +94,14 @@ const cancelBooking = async (bookingId: number, attendeeId: number) => {
     }
 
     const booking = bookingResult.rows[0];
+    const eventResult = await client.query(
+      `SELECT id FROM events WHERE id = $1 FOR UPDATE`,
+      [booking.event_id],
+    );
 
+    if (!eventResult.rows[0]) {
+      throw new AppError(404, "Event not found");
+    }
     if (booking.status === "cancelled") {
       throw new AppError(400, "Booking already cancelled");
     }
@@ -100,9 +120,12 @@ const cancelBooking = async (bookingId: number, attendeeId: number) => {
       [booking.seats, booking.event_id],
     );
     await client.query("COMMIT");
+    transactionStarted = false;
     return { message: "Booking cancelled successfully" };
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (transactionStarted) {
+      await client.query("ROLLBACK");
+    }
     throw error;
   } finally {
     client.release();
