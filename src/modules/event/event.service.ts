@@ -80,8 +80,6 @@ const updateEvent = async (
   payload: IUpdateEvent,
   organizerId: number,
 ) => {
-  console.log("Event ID:", id);
-  console.log("Organizer ID from token:", organizerId);
   const existingEvent = await pool.query(
     `SELECT total_seats, available_seats, organizer_id
      FROM events WHERE id = $1`,
@@ -91,10 +89,6 @@ const updateEvent = async (
   if (!existingEvent.rows[0]) {
     throw new AppError(404, "Event not found");
   }
-  console.log(
-    "Organizer ID from database:",
-    existingEvent.rows[0].organizer_id,
-  );
   if (Number(existingEvent.rows[0].organizer_id) !== Number(organizerId)) {
     throw new AppError(403, "You are not authorized to update this event");
   }
@@ -153,8 +147,6 @@ const deleteEvent = async (id: number, organizerId: number) => {
   if (!existingEvent.rows[0]) {
     throw new AppError(404, "Event not found");
   }
-  console.log("Event owner ID:", existingEvent.rows[0].organizer_id);
-  console.log("Logged-in organizer ID:", organizerId);
   if (Number(existingEvent.rows[0].organizer_id) !== Number(organizerId)) {
     throw new AppError(403, "You are not authorized to delete this event");
   }
